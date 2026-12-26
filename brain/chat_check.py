@@ -167,12 +167,14 @@ def run(scenario, images, lang, model, out):
                 accepted.append(name)
 
         allow_q = since_q >= rv.QUESTION_EVERY or who in ("ennui", "musique") or content.endswith(rv.DUMB_NOTE)
+        t0, first_s = time.time(), None
         for attempt in range(2):
             said, raw, asked = [], [], False
             for s in vc.stream_sentences(model, messages, 8, 200, min_chars=50, first_min_chars=rv.FIRST_MIN_CHARS,
                                          extra=extra, options=options,
                                          on_tag=on_tag):
                 raw.append(s)
+                first_s = first_s or time.time() - t0
                 past = [] if retake else list(recent)   # same as rocky_voice.speech_filter(repeats=...)
                 o = drop_repeats(limit_emphasis(rocky_line(s, True, lang), past, said, rhyme=rhymes_with_bien(friend)),
                                  past + said)
@@ -228,6 +230,8 @@ def run(scenario, images, lang, model, out):
                                                              if move == "look_around" else "turns that way"))
             else:
                 accepted.append("no finger pointing seen")
+        if first_s:
+            out(f"  first sentence after {first_s:.1f}s, reply complete after {time.time() - t0:.1f}s")
         if tags or accepted:
             out(f"  commands: {' '.join(tags) or '-'}" + (f"  -> {', '.join(accepted)}" if accepted else ""))
         text = " ".join(said)
@@ -250,6 +254,7 @@ def main():
     ap.add_argument("--mode", choices=["fr", "en", "both"], default="both", help="Rocky's language")
     ap.add_argument("--model", default="gemma4-12b-nodraft")
     ap.add_argument("--repeat", type=int, default=1, help="replay N times (the LLM varies from one run to the next)")
+    ap.add_argument("--no-images", action="store_true", help="same lines, without the images (does the image mislead it?)")
     ap.add_argument("--fetch", action="store_true", help="download the scenarios' Wikimedia images")
     ap.add_argument("--llm", choices=["ollama", "llamacpp"], default="llamacpp", help="see llm.py (llamacpp: like Rocky)")
     args = ap.parse_args()
@@ -260,6 +265,9 @@ def main():
             return
     with open(args.scenario, encoding="utf-8-sig") as f:
         scenario = json.load(f)
+    if args.no_images:
+        for turn in scenario:
+            turn.pop("image", None)
     missing = sorted({t["image"] for t in scenario if t.get("image")
                       and not os.path.exists(image_path(images[t["image"]], t["image"]))})
     if missing:
