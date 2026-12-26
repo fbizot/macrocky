@@ -21,7 +21,7 @@ import ik
 import main
 import startup
 from control_modes import gait_rot_max_cap, gait_step_height_cap, gait_step_max_cap
-from main import MoveStopped
+from robot_state import write_state
 
 LABELS = [m[4] for m in config.LEG_MOUNTS]
 _CAPS = {"step": config.GAIT_STEP_MAX_MM, "lift": config.GAIT_STEP_HEIGHT_MM, "turn": config.GAIT_ROT_MAX_DEG}
@@ -78,6 +78,22 @@ def preview(feet):
         _preview.feet = None
 
 
+class _Stopped(Exception):
+    pass
+
+
+class _Driver:
+    """The driver of the robot, until an emergency stop."""
+
+    def __init__(self, robot):
+        self._robot = robot
+
+    def __getattr__(self, name):
+        if not self._robot.modes.armed:
+            raise _Stopped
+        return getattr(self._robot.driver, name)
+
+
 def _set(robot, configuration):
     global _active
     _active = configuration
@@ -101,7 +117,7 @@ def apply(robot, configuration, hz=startup.BOOT_HZ):
         now = robot._current_wires() if robot.standing else None
         _set(robot, configuration)
         if now is not None:
-            driver, target = robot.stoppable_driver(), rest_pose()
+            driver, target = _Driver(robot), rest_pose()
             n = max(1, round(0.8 * hz))
             current = now
             for step in range(1, n + 1):
@@ -112,8 +128,10 @@ def apply(robot, configuration, hz=startup.BOOT_HZ):
             startup._send(driver, target)
         robot._reset_foot_state()
         robot._last_target_feet = None
-    except MoveStopped:
-        robot._stopped_lying("Change of pose")
+    except _Stopped:                  # servos relaxed: he is on the floor
+        robot.standing = False
+        write_state(False)
+        robot._reset_foot_state()
     finally:
         robot._driver_busy.release()
     return True

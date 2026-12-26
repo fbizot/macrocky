@@ -135,6 +135,23 @@ def test_change_while_he_stands(sim, monkeypatch):  # noqa: F811
     assert min(heights) > 120 and max(abs(a - b) for a, b in zip(heights, heights[1:])) < 4       # no fall, no jump
 
 
+def test_emergency_stop_during_the_change(sim, monkeypatch):  # noqa: F811
+    stand(sim, monkeypatch)
+    calls = []
+
+    def stop():
+        calls.append(1)
+        if len(calls) == 30:
+            sim.robot.emergency_stop()
+    with monkeypatch.context() as m:
+        m.setattr(startup, "time", Clock(sim, stop))
+        assert tuning.apply(sim.robot, configurations.check(mine(160)))
+    sim.advance(200)
+    assert len(calls) == 30 and not sim.robot.standing and sim.world.state()["pos"][2] < 0.03
+    assert sim.robot._driver_busy.acquire(timeout=0.1)
+    sim.robot._driver_busy.release()
+
+
 def test_emote_then_back_to_his_pose(sim, monkeypatch):  # noqa: F811
     import emote_player
     assert tuning.apply(sim.robot, configurations.check(mine(150)))
