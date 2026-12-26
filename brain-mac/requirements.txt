@@ -27,7 +27,7 @@ onnxruntime==1.30.0
 transformers==4.57.1
 numpy==2.5.3
 
-av==19.0.0
+av==19.0.2
 
 # LLM server and robot link
 requests==2.34.2

@@ -4,10 +4,9 @@
 
 *Added by the MacRocky fork. The Mac version of [guide 01](../docs/guides/brain/01-brain-on-pc.md).*
 
-> **State:** being tuned on a real Mac (M1 Pro). Speech recognition works there;
-> the voice, first at 0.7x real time through PyTorch, was rewritten for MLX and
-> has to be measured again: run `bench.py`, below. The microphone and the camera
-> have not been tried on a Mac yet.
+> **State:** installed and measured on a real Mac (M1 Pro, figures below). A
+> conversation with the microphone, the camera and the speakers has not been
+> tried on a Mac yet, nor has a 16 GB Mac.
 
 What only a Mac needs is in this folder. Rocky's behavior (conversation, memory,
 gestures, faces) is common to both computers, in [`brain/`](../brain/).
@@ -35,17 +34,21 @@ The CPU and the GPU of a Mac share one memory, and there is no CUDA.
 | Voice detector, faces, your voice | CPU | CPU |
 | Memory watch | `nvidia-smi` | free memory at launch, then macOS's memory pressure |
 
-The LLM is picked from the memory of the Mac (`mac_llm` in `brain/accel.py`):
-
-| Memory | Model | File |
-|---|---|---|
-| 16 GB | `ggml-org/gemma-4-E4B-it-GGUF:Q4_0` | 4.6 GB |
-| 24 GB and more | `ggml-org/gemma-4-12B-it-GGUF:Q4_0` | 7.2 GB |
-
-Both see images. The 12B is the model of the author's tests (it points at the
-right side 32 times out of 32); the smaller one has not been through them.
-To try the 12B on 16 GB, close everything and add
+Rocky's LLM on a Mac is `ggml-org/gemma-4-E4B-it-GGUF:Q4_0` (4.6 GB), whatever
+the memory. The author's tests were made with the 12B (it points at the right
+side 32 times out of 32); the smaller one has not been through them. To try the
+12B (7.2 GB, 24 GB of memory advised):
 `--model ggml-org/gemma-4-12B-it-GGUF:Q4_0`.
+
+Measured on a MacBook Pro M1 Pro, 32 GB, on battery with other programs open:
+
+| | Result |
+|---|---|
+| Voice, MLX, LLM loaded but idle | 2.1x to 3.2x real time, first sound in 0.13 to 0.20 s |
+| Voice, PyTorch (MPS), for comparison | 0.6x to 1.0x, first sound in 0.30 to 0.47 s |
+| Whisper small, 2 s of speech | 0.18 to 0.31 s |
+| E4B | 30 tokens/s, first word in 0.07 s, 11.1 GB of memory left |
+| 12B | 7 to 8 tokens/s, first word in 0.40 to 0.46 s, 8 GB left |
 
 ## Install
 

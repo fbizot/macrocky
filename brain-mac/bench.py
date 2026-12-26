@@ -20,6 +20,7 @@ import os
 import platform
 import statistics
 import sys
+import threading
 import time
 
 import numpy as np
@@ -27,7 +28,7 @@ import numpy as np
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "brain"))
 
 import voice_core as vc  # noqa: E402
-from accel import empty_cache, has_mlx, load_whisper, mac_llm, memory_pressure, ram_mb  # noqa: E402
+from accel import MAC_LLM, empty_cache, has_mlx, load_whisper, memory_pressure, ram_mb  # noqa: E402
 from rocky_voice import ROCKY_VOICE  # noqa: E402
 
 SENTENCES = ("Bonjour ami ! Moi très content de te voir, question ?",
@@ -68,7 +69,7 @@ def bench_voice(xtts, voice, tries=2):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--model", default=mac_llm(), help="LLM (default: the one Rocky picks for this memory)")
+    ap.add_argument("--model", default=MAC_LLM, help="LLM (default: Rocky's)")
     ap.add_argument("--whisper-model", default="small")
     ap.add_argument("--all-voices", action="store_true", help="also XTTS through PyTorch, on the GPU and on the CPU")
     ap.add_argument("--no-llm", action="store_true")
@@ -143,6 +144,26 @@ def main():
                 first, speed, _ = bench_voice(xtts, voice, 1)
                 print(f"\n--- Everything loaded\n  voice: first sound {first:.2f} s, {speed:.1f}x real time")
                 results["voice_loaded"] = {"first_s": round(first, 3), "speed_x": round(speed, 2)}
+                # As in a conversation: the LLM writes the next sentences while the voice speaks
+                writing = threading.Event()
+                writing.set()
+
+                def write():
+                    while writing.is_set():
+                        for _ in llm.stream_chat(args.model, messages + [{"role": "user", "content": "Tell me a long "
+                                                 "story."}], {"num_predict": 200}, extra):
+                            if not writing.is_set():
+                                break
+                th = threading.Thread(target=write)
+                th.start()
+                time.sleep(1.0)
+                try:
+                    first, speed, _ = bench_voice(xtts, voice, 1)
+                finally:
+                    writing.clear()
+                    th.join()
+                print(f"  voice while the LLM writes: first sound {first:.2f} s, {speed:.1f}x real time")
+                results["voice_llm_busy"] = {"first_s": round(first, 3), "speed_x": round(speed, 2)}
             print(f"  memory: {memory()}")
             results["memory_loaded"] = memory()
         finally:

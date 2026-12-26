@@ -35,16 +35,15 @@ if IS_MAC:
 # MLX keeps freed buffers for itself: capped, the memory is shared with the LLM
 MLX_CACHE_MB = 512
 
-# LLM by memory size. 16 GB: the E4B model (4.6 GB) leaves room for the voice,
-# Whisper and macOS. The 12B (7.2 GB), the model of the author's tests, would
-# fill a 16 GB Mac to the brim: from 24 GB up only. Both see images. "owner/repo:quant" names are
-# downloaded by llama-server itself (no Ollama needed).
-MAC_LLM_SMALL = "ggml-org/gemma-4-E4B-it-GGUF:Q4_0"
+# Default LLM: the E4B model (4.6 GB). On an M1 Pro it writes ~30 tokens/s,
+# against 7 to 10 for the 12B (7.2 GB), the model of the author's tests: too
+# close to the pace of speech, and it would fill a 16 GB Mac. Both see images.
+# "owner/repo:quant" names are downloaded by llama-server itself (no Ollama).
+MAC_LLM = "ggml-org/gemma-4-E4B-it-GGUF:Q4_0"
 MAC_LLM_BIG = "ggml-org/gemma-4-12B-it-GGUF:Q4_0"
-MAC_BIG_FROM_GB = 20
 # Free memory wanted at launch, in MB (estimates: LLM file + image module +
 # context, and ~3 GB for Python, XTTS and Whisper).
-MAC_NEEDED_MB = {MAC_LLM_SMALL: 8500, MAC_LLM_BIG: 11500}
+MAC_NEEDED_MB = {MAC_LLM: 8500, MAC_LLM_BIG: 11500}
 
 # ------------------------------------------------------------------- memory
 
@@ -68,13 +67,6 @@ def memory_pressure():
                                   capture_output=True, text=True, timeout=5).stdout)
     except (OSError, ValueError, subprocess.SubprocessError):
         return None
-
-
-def mac_llm(total_mb=None):
-    """Default LLM for this Mac (see MAC_LLM_*)."""
-    if total_mb is None:
-        total_mb = (ram_mb() or (0, 0))[1]
-    return MAC_LLM_BIG if total_mb >= MAC_BIG_FROM_GB * 1024 else MAC_LLM_SMALL
 
 
 # -------------------------------------------------------------------- torch

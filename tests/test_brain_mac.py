@@ -21,10 +21,8 @@ import accel  # noqa: E402
 import llm  # noqa: E402
 
 
-def test_llm_fits_the_memory():
-    assert accel.mac_llm(16 * 1024) == accel.MAC_LLM_SMALL
-    assert accel.mac_llm(24 * 1024) == accel.MAC_LLM_BIG
-    for model in (accel.MAC_LLM_SMALL, accel.MAC_LLM_BIG):
+def test_default_llm():
+    for model in (accel.MAC_LLM, accel.MAC_LLM_BIG):
         assert llm.is_hf(model) and llm.thinks(model) and model in accel.MAC_NEEDED_MB
 
 
@@ -44,9 +42,9 @@ def test_server_command(monkeypatch, tmp_path, mac):
     monkeypatch.setattr(llm.LlamaServer, "_start", lambda self: None)
     monkeypatch.setattr(llm, "__file__", str(tmp_path / "llm.py"))
     monkeypatch.setattr(llm, "SERVER", None)
-    cmd = llm.LlamaServer(accel.MAC_LLM_SMALL if mac else "gemma4-12b-nodraft").cmd
+    cmd = llm.LlamaServer(accel.MAC_LLM if mac else "gemma4-12b-nodraft").cmd
     if mac:
-        assert cmd[1:3] == ["-hf", accel.MAC_LLM_SMALL]
+        assert cmd[1:3] == ["-hf", accel.MAC_LLM]
         assert "--load-mode" not in cmd and cmd[cmd.index("--cache-ram") + 1] == "256"
     else:
         assert cmd[1:3] == ["-m", "model.gguf"] and cmd[-2:] == ["--mmproj", "mmproj.gguf"]

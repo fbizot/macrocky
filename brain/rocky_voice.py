@@ -563,10 +563,10 @@ def log_step(log_dir, img_b64, prompt, tags, text, actions, seconds):
 def default_model(args):
     """With a body: qwen3-vl:8b-instruct, pending real-world validation of
     gemma4-12b-nodraft (measured: 32/32 right side when pointing vs 18/32;
-    needs --whisper-compute int8_float16 to fit in 12 GB). On a Mac: a model
-    sized for its memory, see accel.mac_llm."""
+    needs --whisper-compute int8_float16 to fit in 12 GB). On a Mac: see
+    accel.MAC_LLM."""
     if not args.model and vc.accel.IS_MAC and args.llm == "llamacpp":
-        return vc.accel.mac_llm()
+        return vc.accel.MAC_LLM
     return args.model or ("qwen3-vl:8b-instruct" if (args.body or args.robot) else "gemma3:4b")
 
 
