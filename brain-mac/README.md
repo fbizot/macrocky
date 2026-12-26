@@ -45,6 +45,7 @@ Measured on a MacBook Pro M1 Pro, 32 GB, on battery with other programs open:
 | | Result |
 |---|---|
 | Voice, MLX, LLM loaded but idle | 2.1x to 3.2x real time, first sound in 0.13 to 0.20 s |
+| Voice, MLX, while the E4B writes | 1.6x to 1.7x (about 1.3x is needed), first sound in 0.25 s |
 | Voice, PyTorch (MPS), for comparison | 0.6x to 1.0x, first sound in 0.30 to 0.47 s |
 | Whisper small, 2 s of speech | 0.18 to 0.31 s |
 | E4B | 30 tokens/s, first word in 0.07 s, 11.1 GB of memory left |
