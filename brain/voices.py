@@ -50,7 +50,7 @@ def main():
     if args.list:
         print("\n".join(names))
         return
-    model = tts.to("cuda").synthesizer.tts_model
+    model = tts.to(vc.accel.torch_device()).synthesizer.tts_model
     settings = vc.tts_settings(model, args)
     wanted = [v.strip() for v in args.voices.split(",")] if args.voices else names
     os.makedirs(OUT_DIR, exist_ok=True)

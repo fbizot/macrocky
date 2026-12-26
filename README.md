@@ -2,6 +2,12 @@
 <!-- SPDX-License-Identifier: CC-BY-NC-4.0 -->
 # Rocky hexapod
 
+> **MacRocky:** a personal fork of
+> [deadpohl/rocky-hexapod](https://github.com/deadpohl/rocky-hexapod) by
+> DeadPohl, that makes the AI brain run on Macs with Apple Silicon: see
+> [the brain on a Mac](docs/guides/brain/03-brain-on-mac.md). Same licenses,
+> non-commercial use only.
+
 > **Before you dive in, a few honest words**
 >
 > Hi! A lot of you asked me how to build your own Rocky, so here it is.
@@ -372,6 +378,9 @@ Do the robot guides first (up to "first steps"), then:
 1. [The brain on the PC](docs/guides/brain/01-brain-on-pc.md)
 2. [Talking with Rocky](docs/guides/brain/02-talking-with-rocky.md)
 
+On a Mac with Apple Silicon: [the brain on a Mac](docs/guides/brain/03-brain-on-mac.md)
+replaces guide 01.
+
 Reference: [hardware (PC)](docs/hardware.md#part-3-the-ai-brain-pc),
 [architecture](docs/architecture.md#part-3-the-ai-brain),
 [protocol](docs/protocol.md).
@@ -396,7 +405,9 @@ The AI part is the more handmade one. Known rough edges:
 - **The brain runs on a PC over wifi, not on the robot.** No wifi, no Rocky
   (the robot still walks with the gamepad). Weak wifi means lag, and the
   autonomy mode drops back to manual control if the PC goes silent.
-- **Windows only.** The brain was only ever run and tested on Windows.
+- **Windows first.** The author only ever ran and tested the brain on Windows;
+  this fork adds [the Mac](docs/guides/brain/03-brain-on-mac.md), not tested on
+  a real one yet.
 - **Bluetooth is unstable when Rocky's voice plays on the robot.** The Pi
   3B+ Bluetooth chip crashed after a few minutes of continuous audio with the
   gamepad connected. That is why the speaker and the gamepad should not share
