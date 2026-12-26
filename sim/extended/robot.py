@@ -55,6 +55,32 @@ def virtual_driver(esp32):
     return driver
 
 
+class MoveLock:
+    """The robot's _driver_busy lock, which also tells a real move (standing up,
+    emote...) from the control loop, which takes it for a moment at every step."""
+    MOVE_S = 0.15
+
+    def __init__(self):
+        self.lock, self.since = threading.Lock(), None
+
+    def acquire(self, blocking=True, timeout=-1):
+        taken = self.lock.acquire(blocking, timeout)
+        if taken:
+            self.since = time.monotonic()
+        return taken
+
+    def release(self):
+        self.since = None
+        self.lock.release()
+
+    def locked(self):
+        return self.lock.locked()
+
+    def moving(self):
+        since = self.since
+        return since is not None and time.monotonic() - since > self.MOVE_S
+
+
 class VirtualPad:
     """The gamepad of the 3D page, through the real PadRouter."""
 
@@ -182,6 +208,7 @@ class Simulator:
             tof._singleton = tof.TofGuard()    # as on the robot: supported, not fitted
         self.tof_fitted = tof_fitted
         self.robot = SerialHexapod(driver=virtual_driver(self.esp32))
+        self.robot._driver_busy = MoveLock()
         self.robot.set_step_length(150)        # like main_serial.py
         self.autonomy = autonomy.of(self.robot)
         self.pad = VirtualPad(self.robot)
@@ -237,7 +264,7 @@ class Simulator:
         r, a = self.robot, self.autonomy
         s.update({
             "type": "state", "standing": r.standing, "walking": r.walking, "gait": r.gait, "mode": r.modes.mode,
-            "armed": r.modes.armed, "busy": r._driver_busy.locked(), "brain": a.rocky_alive(), "autonomous": a.active,
+            "armed": r.modes.armed, "busy": r._driver_busy.moving(), "brain": a.rocky_alive(), "autonomous": a.active,
             "high_step": r.high_step_test,
             "halt": a.halt_seq, "tof": self.world.tof_mm() if self.tof_fitted else None, "tof_fitted": self.tof_fitted,
             "obstacle": a.tof.status()["obstacle"], "speaker": self.speaker.connected,

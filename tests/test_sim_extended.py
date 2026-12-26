@@ -202,6 +202,18 @@ def test_camera_stream_is_not_readable_by_other_sites(sim):
         server.shutdown()
 
 
+def test_control_loop_is_not_shown_as_a_move(sim):
+    """It takes the driver lock 50 times per second: the page must not flicker to "moving"."""
+    lock = sim.robot._driver_busy
+    assert lock.acquire(blocking=False)
+    assert not lock.acquire(blocking=False)
+    assert sim.state(None)["busy"] is False
+    lock.since -= 1.0                              # held for one second: standing up, emote...
+    assert sim.state(None)["busy"] is True
+    lock.release()
+    assert sim.state(None)["busy"] is False
+
+
 def test_state_sent_to_the_page_is_json(sim):
     s = json.loads(json.dumps(sim.state(None)))
     assert len(s["joints"]) == 18 and len(s["rot"]) == 9 and s["standing"] is False
