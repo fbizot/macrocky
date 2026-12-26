@@ -83,7 +83,10 @@ phone, start with `--lan` and open the address printed in the terminal. That
 page has no touch joysticks: on a phone, `/sim` held sideways has them.
 
 **The brain.** In `brain/settings.conf`, set `ROBOT_HOST=localhost`, then start
-the brain with `--robot`. When the page says "Brain: ready", press K.
+the brain with `--robot`. To leave `settings.conf` alone, start it with
+`--robot ws://localhost:8000/ws --camera http://localhost:8080/stream` instead
+(on a Mac, `brain-mac/Rocky_simulator.command` does it).
+Press Enter so that he stands up; when the page says "Brain: ready", press K.
 
 ## Leg and gait studio
 
