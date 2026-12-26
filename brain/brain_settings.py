@@ -31,6 +31,22 @@ def get(key, default=None):
     return load().get(key) or default
 
 
+def language_mode(mode=None, language=None, fallback=None):
+    """Rocky's --mode when it is not on the command line: ROCKY_LANGUAGE (fr
+    or en, written by the simulator's language selector), else the launcher's
+    `fallback`, else "mix". An explicit --mode, or --language alone, wins."""
+    if mode:
+        return mode
+    if language:
+        return "mix"
+    chosen = (get("ROCKY_LANGUAGE") or "").lower()
+    if chosen in ("fr", "en"):
+        return chosen
+    if chosen:
+        print(f"[settings] ROCKY_LANGUAGE={chosen} unknown (fr or en): ignored")
+    return fallback or "mix"
+
+
 ROBOT_HOST = get("ROBOT_HOST", "raspberrypi.local")
 ROBOT_WS = f"ws://{ROBOT_HOST}:8000/ws"
 ROBOT_CAMERA = f"http://{ROBOT_HOST}:8080/stream"

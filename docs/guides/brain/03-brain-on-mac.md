@@ -70,9 +70,12 @@ Double-click them, or run them in the Terminal. Options go after the name.
 
 | Launcher | What |
 |---|---|
-| `Rocky_dry_run.command` | Without the robot, in French: webcam, microphone and speakers of the Mac; the movements are only printed |
-| `Rocky.command` | On the robot, in French |
-| `Rocky_EN.command` | On the robot, in English |
+| `Rocky_dry_run.command` | Without the robot: webcam, microphone and speakers of the Mac; the movements are only printed |
+| `Rocky.command` | On the robot |
+| `Rocky_EN.command` | On the robot, always in English |
+
+The first two speak French, unless `settings.conf` holds `ROCKY_LANGUAGE=en`
+(the simulator's language selector writes it). It is read when Rocky starts.
 
 Check first with `./Rocky_dry_run.command --check`: `OK` is good, `!!` needs an
 eye, `KO` must be fixed.

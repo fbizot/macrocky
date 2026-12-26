@@ -600,9 +600,11 @@ def main():
     ap.add_argument("--speaker-wav", default=ROCKY_VOICE,
                      help=f"voice: .wav clip to clone, or a studio voice 'builtin:<name>' (see voices.py). "
                           f"Default {ROCKY_VOICE}; cloned voice: {CLONED_VOICE}")
-    ap.add_argument("--mode", choices=["mix", "fr", "en"], default="mix",
-                     help="mix: you speak French, Rocky replies in English; fr: all French; "
+    ap.add_argument("--mode", choices=["mix", "fr", "en"], default=None,
+                     help="default: ROCKY_LANGUAGE in settings.conf, else mix. mix: you speak French, Rocky replies in English; fr: all French; "
                           "en: all English (for videos)")
+    ap.add_argument("--default-mode", choices=["mix", "fr", "en"], default=None,
+                     help="for launchers: the mode when neither --mode nor ROCKY_LANGUAGE is set")
     ap.add_argument("--language", default=None, help="language of Rocky's voice (default follows --mode)")
     ap.add_argument("--user-language", default=None, help="language you speak to him in (default follows --mode)")
     ap.add_argument("--no-cam", action="store_true")
@@ -755,6 +757,7 @@ def main():
         raise FileNotFoundError(f"reference voice not found: {args.speaker_wav} "
                                 "(see the setup of github.com/Kuberwastaken/rocky-tts)")
 
+    args.mode = brain_settings.language_mode(args.mode, args.language, args.default_mode)
     rocky_lang, user_lang = {"mix": ("en", "fr"), "fr": ("fr", "fr"), "en": ("en", "en")}[args.mode]
     args.language = args.language or rocky_lang
     args.user_language = args.user_language or user_lang

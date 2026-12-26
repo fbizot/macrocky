@@ -139,3 +139,16 @@ def test_decoder_falls_back_to_cpu(monkeypatch, capsys):
     assert calls[-1] == "cpu" and "decoder on the CPU" in capsys.readouterr().out
     model.hifigan_decoder.forward(torch.ones(1, 2, 1024, dtype=torch.float16), g=torch.ones(1, 512, 1))
     assert calls[-1] == (torch.float32, "cpu")
+
+
+def test_language_setting(monkeypatch, tmp_path):
+    """ROCKY_LANGUAGE (simulator's selector): below the command line, above the launcher."""
+    import brain_settings as bs
+    conf = tmp_path / "settings.conf"
+    monkeypatch.setattr(bs.load, "__defaults__", (str(conf),))
+    assert bs.language_mode() == "mix" and bs.language_mode(fallback="fr") == "fr"
+    conf.write_text("ROBOT_HOST=x\nROCKY_LANGUAGE=en\n", encoding="utf-8")
+    assert bs.language_mode() == bs.language_mode(fallback="fr") == "en"
+    assert bs.language_mode(mode="fr") == "fr" and bs.language_mode(language="fr") == "mix"
+    conf.write_text("ROCKY_LANGUAGE=de\n", encoding="utf-8")
+    assert bs.language_mode(fallback="fr") == "fr"
