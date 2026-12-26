@@ -71,7 +71,7 @@ def test_wrong_names_are_refused(settings, name):
     assert settings.name() == "Zoé"
 
 
-@pytest.mark.parametrize("page", ["index.html", "studio.html"])
+@pytest.mark.parametrize("page", ["index.html", "studio.html", "emotes.html"])
 def test_extended_pages_have_both_languages(page):
     web = os.path.join(SIM, "extended", "web")
     with open(os.path.join(web, page), encoding="utf-8") as f:

@@ -18,7 +18,7 @@ const TEXT = {
     stand: 'Stand up / lie down', rocky: 'Hand over to Rocky', halt: 'STOP Rocky', back: 'Take control back', describe: 'Describe',
     estop: 'Emergency stop', arm: 'Re-arm', tripod: 'Tripod', tetrapod: 'Tetrapod', metachronal: 'Metachronal', crossing: 'Obstacle', turbo: 'Turbo',
     curious: 'Curious', stomp: 'Stomp', defensive: 'Defensive', p_height: 'Height', p_tilt: 'Tilt', p_yaw: 'Rotation', p_shift: 'Shift', skin: 'Eye',
-    high: 'High steps', studio: 'Leg and gait studio', pose0: 'Reset pose', hold: 'hold', not_standing: 'Rocky has to stand up first.', no_brain: 'The brain is not connected: start it with --robot.',
+    high: 'High steps', studio: 'Leg and gait studio', emote_studio: 'Emote studio', pose0: 'Reset pose', hold: 'hold', not_standing: 'Rocky has to stand up first.', no_brain: 'The brain is not connected: start it with --robot.',
     webcam_refused: 'Webcam not available: ', shutdown: 'Pi shutdown received. Ignored here: this computer stays on.', move_person: 'Double-click the floor to move the person.',
     emote: 'Emote', play: 'Play', playing: 'Playing…', emote_refused: 'Not now: Rocky must stand still, in the neutral pose (key 0).',
     emote_broken: 'This emote cannot be played: its file is damaged. Details in the terminal.', emote_rocky: 'Rocky is in control: take control back first.',
@@ -31,7 +31,7 @@ const TEXT = {
     stand: 'Se lever / se coucher', rocky: 'Donner la main à Rocky', halt: 'STOP Rocky', back: 'Reprendre la main', describe: 'Décrire',
     estop: 'Arrêt d’urgence', arm: 'Réarmer', tripod: 'Tripode', tetrapod: 'Tétrapode', metachronal: 'Métachronale', crossing: 'Obstacle', turbo: 'Turbo',
     curious: 'Curieux', stomp: 'Tape du pied', defensive: 'Défensif', p_height: 'Hauteur', p_tilt: 'Inclinaison', p_yaw: 'Rotation', p_shift: 'Translation', skin: 'Œil',
-    high: 'Pas hauts', studio: 'Studio pattes et allures', pose0: 'Pose neutre', hold: 'maintenir', not_standing: 'Rocky doit d’abord se lever.', no_brain: 'Le Brain n’est pas connecté : lance-le avec --robot.',
+    high: 'Pas hauts', studio: 'Studio pattes et allures', emote_studio: 'Studio émote', pose0: 'Pose neutre', hold: 'maintenir', not_standing: 'Rocky doit d’abord se lever.', no_brain: 'Le Brain n’est pas connecté : lance-le avec --robot.',
     webcam_refused: 'Webcam indisponible : ', shutdown: 'Extinction du Pi reçue. Ignorée ici : cet ordinateur reste allumé.', move_person: 'Double-clique sur le sol pour déplacer la personne.',
     emote: 'Émote', play: 'Jouer', playing: 'En cours…', emote_refused: 'Pas maintenant : Rocky doit être immobile, en pose neutre (touche 0).',
     emote_broken: 'Cette émote ne peut pas être jouée : son fichier est abîmé. Détails dans le terminal.', emote_rocky: 'Rocky est aux commandes : reprends d’abord la main.',
@@ -355,7 +355,7 @@ $('config').onchange = async e => {
 addEventListener('focus', loadConfigs);
 
 // ------------------------------------------------------------------ emotes
-// robot/emotes/, where the Emote Studio saves: read again when this page comes back in front
+// robot/emotes/, where the emote studios save: read again when this page comes back in front
 async function loadEmotes() {
   let names;
   try { names = (await (await fetch('/sim/emotes')).json()).names; } catch (e) { return; }
