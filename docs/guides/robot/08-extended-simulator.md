@@ -179,6 +179,10 @@ open**: without it, clients get a waiting image.
 
 The webcam only works on `localhost`: a browser rule.
 
+The brain may share the GPU with this page, so the page draws only when something
+changes: 30 pictures per second at most, 10 for the camera. A webcam shown in the
+room, or an open studio, draws all the time: close them to measure the brain.
+
 ## What is simulated, and what is not
 
 | Real | Simulated |
