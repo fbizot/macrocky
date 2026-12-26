@@ -48,7 +48,7 @@ def main():
         page.wait_for_timeout(4000)
         page.keyboard.press("Enter")
         with page.expect_websocket() as opened:
-            page.evaluate("window.watch = new WebSocket(`ws://${location.host}/sim/watch`); watch.onmessage = m => { window.rocky = JSON.parse(m.data); };")
+            page.evaluate("() => { window.watch = new WebSocket(`ws://${location.host}/sim/watch`); watch.onmessage = m => { window.rocky = JSON.parse(m.data); }; }")
         assert opened.value
         page.wait_for_function("window.rocky && rocky.standing && !rocky.busy")
         print("Standing, late by", page.evaluate("rocky.late_ms"), "ms")
@@ -69,7 +69,7 @@ def main():
         page.click("#weigh")
         page.wait_for_function("document.querySelector('#w-verdict').className")
         print("Pose, with his real weight:", page.inner_text("#w-verdict"))
-        assert page.inner_text("#w-verdict") == "He holds."
+        assert page.get_attribute("#w-verdict", "class") == "ok"
         page.screenshot(path="studio.png")
         page.goto(URL + "/sim/emote-studio")
         page.select_option("#emote", "wave")
