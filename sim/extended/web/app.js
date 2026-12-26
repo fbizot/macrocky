@@ -10,7 +10,7 @@ import { $, lang, startLanguage, t, toast } from '/sim/web/language.js';
 import { bend, buildRobot, light, mat, mesh as solid } from '/sim/web/rocky.js';
 
 const TEXT = {
-  en: { title: 'Rocky, extended simulator', language: 'Language', speaks: 'Rocky will speak English the next time the Brain starts.', unsaved: 'Language not saved for Rocky: ', body: 'Body', brain: 'Brain', gait: 'Gait', height: 'Height', tilt: 'Tilt', slip: 'Foot slip', travel: 'Travelled',
+  en: { title: 'Rocky, extended simulator', language: 'Language', name: 'Name', name_help: 'Two or three distinct syllables are recognized best.', renamed: 'He will answer to “Rocky” the next time the Brain starts.', bad_name: 'One word of 2 to 20 letters, please. A hyphen or an apostrophe is fine inside.', name_unsaved: 'Name not saved: ', speaks: 'Rocky will speak English the next time the Brain starts.', unsaved: 'Language not saved for Rocky: ', body: 'Body', brain: 'Brain', gait: 'Gait', height: 'Height', tilt: 'Tilt', slip: 'Foot slip', travel: 'Travelled',
     tof: 'Distance sensor', pad: 'Gamepad', camera: 'Camera', cam_room: '3D room', cam_webcam: 'Webcam', person: 'In the room', p_none: 'nobody',
     p_figure: 'Figure', p_webcam: 'You (webcam)', follow: 'Follow', reset: 'Back to center', walk: 'walk', turn: 'turn',
     lost: 'The simulator is not answering. Is it still running in the terminal?', lying: 'lying', standing: 'standing', walking: 'walking', moving: 'moving',
@@ -23,7 +23,7 @@ const TEXT = {
     emote: 'Emote', play: 'Play', playing: 'Playing…', emote_refused: 'Not now: Rocky must stand still, in the neutral pose (key 0).',
     emote_broken: 'This emote cannot be played: its file is damaged. Details in the terminal.', emote_rocky: 'Rocky is in control: take control back first.',
     aggressive_stance: 'Aggressive stance', curious_touch: 'Curious touch', defensive_aggressive: 'Raised pincers', foot_stomp: 'Impatient foot', pee: 'Like a dog', wave: 'Wave' },
-  fr: { title: 'Rocky, simulateur étendu', language: 'Langue', speaks: 'Rocky parlera français au prochain démarrage du Brain.', unsaved: 'Langue non enregistrée pour Rocky : ', body: 'Corps', brain: 'Brain', gait: 'Allure', height: 'Hauteur', tilt: 'Inclinaison', slip: 'Glisse des pieds', travel: 'Parcouru',
+  fr: { title: 'Rocky, simulateur étendu', language: 'Langue', name: 'Nom', name_help: 'Deux ou trois syllabes bien distinctes sont mieux reconnues.', renamed: 'Il répondra au nom « Rocky » au prochain démarrage du Brain.', bad_name: 'Il faut un seul mot de 2 à 20 lettres. Un trait d’union ou une apostrophe est permis à l’intérieur.', name_unsaved: 'Nom non enregistré : ', speaks: 'Rocky parlera français au prochain démarrage du Brain.', unsaved: 'Langue non enregistrée pour Rocky : ', body: 'Corps', brain: 'Brain', gait: 'Allure', height: 'Hauteur', tilt: 'Inclinaison', slip: 'Glisse des pieds', travel: 'Parcouru',
     tof: 'Capteur de distance', pad: 'Manette', camera: 'Caméra', cam_room: 'Pièce 3D', cam_webcam: 'Webcam', person: 'Dans la pièce', p_none: 'personne',
     p_figure: 'Silhouette', p_webcam: 'Toi (webcam)', follow: 'Suivre', reset: 'Retour au centre', walk: 'marcher', turn: 'tourner',
     lost: 'Le simulateur ne répond plus. Tourne-t-il encore dans le terminal ?', lying: 'couché', standing: 'debout', walking: 'marche', moving: 'en mouvement',
@@ -293,7 +293,7 @@ for (const [id, at] of [['left', 0], ['right', 2]]) {
 const STICK_KEYS = { KeyW: [1, -1], KeyS: [1, 1], KeyA: [0, -1], KeyD: [0, 1], ArrowLeft: [2, -1], ArrowRight: [2, 1], ArrowUp: [3, -1], ArrowDown: [3, 1] };
 const down = new Set();
 function onKey(e, isDown) {
-  if (e.metaKey || e.ctrlKey || e.altKey || e.target.tagName === 'SELECT') return;
+  if (e.metaKey || e.ctrlKey || e.altKey || /SELECT|INPUT/.test(e.target.tagName)) return;
   if (STICK_KEYS[e.code]) {
     if (isDown) down.add(e.code); else down.delete(e.code);
     sticks.key = [0, 0, 0, 0];

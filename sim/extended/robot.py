@@ -28,7 +28,7 @@ from robot_state import write_state
 from serial_driver import DIR, ORDER, SerialServoDriver, to_servo
 from startup import sit_pose
 
-from . import language, studio
+from . import settings, studio
 from .camera import Camera
 from .esp32 import FIRMWARE_DT, VirtualEsp32
 from .screen import Eye
@@ -171,16 +171,24 @@ class VirtualServer(robot_server.HexapodServer):
         def sim_mesh(name):
             return send_from_directory(MESH_DIR, name)
 
-        @app.route("/sim/language", methods=["GET", "POST"])
-        def sim_language():
+        def setting(key, read, write):
+            """GET: the value. POST: changes it in brain/settings.conf."""
             if request.method == "POST":
                 try:
-                    language.write((request.get_json(silent=True) or {}).get("language"))
+                    write((request.get_json(silent=True) or {}).get(key))
                 except ValueError as e:
                     return jsonify({"error": str(e)}), 400
                 except OSError as e:
                     return jsonify({"error": str(e)}), 500
-            return jsonify({"language": language.read()})
+            return jsonify({key: read()})
+
+        @app.route("/sim/language", methods=["GET", "POST"])
+        def sim_language():
+            return setting("language", settings.language, settings.set_language)
+
+        @app.route("/sim/name", methods=["GET", "POST"])
+        def sim_name():
+            return setting("name", settings.name, settings.set_name)
 
         @app.route("/sim/emotes")
         def sim_emotes():

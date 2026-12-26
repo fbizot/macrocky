@@ -52,6 +52,11 @@ The **Language** list switches the page between French and English, and saves th
 choice for Rocky himself: `ROCKY_LANGUAGE` in `brain/settings.conf`, for a brain
 that knows this setting, read when it starts.
 
+**Name** gives Rocky another name, `ROCKY_NAME` in the same file: one word of 2 to
+20 letters, a hyphen or an apostrophe allowed inside. Empty the field to call him
+Rocky again. The pages use it at once, the brain the next time it starts, if it
+knows this setting. Two or three distinct syllables are recognized best.
+
 ## Drive him
 
 | Keys (positions of a US keyboard) | What |
