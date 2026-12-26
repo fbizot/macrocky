@@ -79,6 +79,14 @@ def _llamacpp_payload(messages, options, extra, stream):
                "top_k": o.get("top_k", 64), "top_p": o.get("top_p", 0.95), "cache_prompt": True}
     if (extra or {}).get("think") is False:
         payload["chat_template_kwargs"] = {"enable_thinking": False}
+    elif (extra or {}).get("think_tokens"):
+        # Reasoning before the reply, cut after that many tokens. It comes apart
+        # (reasoning_content): never spoken, never kept in the history. Gemma marks
+        # it at the START of the prompt: switching it from one reply to the next
+        # makes the server read everything again.
+        payload["chat_template_kwargs"] = {"enable_thinking": True}
+        payload["thinking_budget_tokens"] = extra["think_tokens"]
+        payload["max_tokens"] += extra["think_tokens"]
     return payload
 
 
@@ -261,8 +269,10 @@ class LlamaServer:
             # Memory shared by the CPU and the GPU: Metal reads the mapped file
             # where it is (the default load mode), a copy would cost its size
             # again. And llama-server keeps up to 8 GB of old prompts in RAM by
-            # default: half of a 16 GB Mac.
-            self.cmd += ["--cache-ram", "256"]
+            # default: half of a 16 GB Mac. The conversation takes about 50 MB
+            # there, a question on an image 8 to 14: with 256 MB, a series of them
+            # pushed the conversation out, and it was read again (7 to 10 s).
+            self.cmd += ["--cache-ram", "512"]
         else:
             self.cmd += ["--load-mode", "none"]
         if mmproj:

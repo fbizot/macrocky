@@ -45,7 +45,7 @@ def test_server_command(monkeypatch, tmp_path, mac):
     cmd = llm.LlamaServer(accel.MAC_LLM if mac else "gemma4-12b-nodraft").cmd
     if mac:
         assert cmd[1:3] == ["-hf", accel.MAC_LLM]
-        assert "--load-mode" not in cmd and cmd[cmd.index("--cache-ram") + 1] == "256"
+        assert "--load-mode" not in cmd and cmd[cmd.index("--cache-ram") + 1] == "512"
     else:
         assert cmd[1:3] == ["-m", "model.gguf"] and cmd[-2:] == ["--mmproj", "mmproj.gguf"]
         assert cmd[cmd.index("--load-mode") + 1] == "none" and "--cache-ram" not in cmd
@@ -208,3 +208,13 @@ def test_voice_on_mlx_same_as_pytorch():
 def accel_pool():
     import concurrent.futures
     return concurrent.futures.ThreadPoolExecutor(1)
+
+
+def test_short_words_need_less_certainty(capsys):
+    import whisper_mlx
+    assert whisper_mlx._heard({"text": " Continue.", "avg_logprob": -1.07})
+    assert not whisper_mlx._heard({"text": " Continue.", "avg_logprob": -1.31})
+    assert not whisper_mlx._heard({"text": " Je ne sais pas trop.", "avg_logprob": -1.07})
+    capsys.readouterr()
+    assert not whisper_mlx._heard({"text": " ...", "avg_logprob": -1.3})
+    assert not capsys.readouterr().out
