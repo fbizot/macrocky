@@ -51,7 +51,7 @@ immediate, and a conversation cannot make him move. The model only talks.
 
 His instructions (`prompt_fr.txt`, `prompt_en.txt`) ask for simple words, and send
 dangerous or serious subjects to an adult. **A small model can still say something
-wrong or unsuitable: stay nearby when children use it.**
+wrong or unsuitable: stay nearby with a young audience.**
 
 ## What is inside
 
