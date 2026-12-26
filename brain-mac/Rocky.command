@@ -6,4 +6,4 @@
 # e.g.: ./Rocky.command --mic MacBook --speaker JBL
 cd "$(dirname "$0")" || exit 1
 # caffeinate: the Mac does not go to sleep while Rocky is awake
-exec caffeinate -i .venv-tts/bin/python rocky_voice.py --robot --default-mode fr "$@"
+exec caffeinate -i .venv/bin/python ../brain/rocky_voice.py --robot --default-mode fr "$@"

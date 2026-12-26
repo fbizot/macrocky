@@ -939,7 +939,13 @@ def load_xtts(half=True, device="auto"):
     both cases, same 0.91 timbre match). The conditioning encoders stay in
     fp32 (computing a new voice, see load_voice); so does the HiFi-GAN
     decoder (small, more sensitive).
-    device: "auto" (NVIDIA, Mac GPU, else CPU, see accel.torch_device)."""
+    device: "auto" = NVIDIA GPU, else Mac GPU (MLX, see brain-mac/xtts_mlx.py;
+    "mps" is the same GPU through PyTorch, slower), else CPU."""
+    if device == "auto" and accel.has_mlx():
+        device = "mlx"
+    if device == "mlx":
+        import xtts_mlx
+        return xtts_mlx.install(TTS(XTTS_NAME).synthesizer.tts_model)
     device = accel.torch_device(device)
     model = TTS(XTTS_NAME).to(device).synthesizer.tts_model
     if device == "mps":
@@ -1002,7 +1008,10 @@ def tts_settings(model, args):
 def render_full(model, voice, text, language, settings, max_pause):
     """Full synthesis (not streamed), for pre-rendered sentences."""
     gpt, spk = voice
-    wav = model.inference(text, language, gpt, spk, **settings)["wav"]
+    if hasattr(model, "mlx"):   # (Mac: only the streaming synthesis exists; 0 = in one block)
+        wav = torch.cat(list(model.inference_stream(text, language, gpt, spk, stream_chunk_size=0, **settings)))
+    else:
+        wav = model.inference(text, language, gpt, spk, **settings)["wav"]
     audio = (wav.cpu().numpy() if torch.is_tensor(wav) else np.asarray(wav)).astype(np.float32)
     lim = SilenceLimiter(TTS_RATE, max_pause)
     return fade_in(np.concatenate([lim.process(audio), lim.flush()]))
@@ -1303,8 +1312,9 @@ def add_voice_args(ap, speed=1.1):
     ap.add_argument("--max-chars", type=int, default=240)
     ap.add_argument("--xtts-fp32", action="store_true",
                     help="whole XTTS in fp32 (588 MB more VRAM; default: its GPT in fp16, see load_xtts)")
-    ap.add_argument("--tts-device", default="auto", choices=["auto", "cuda", "mps", "cpu"],
-                    help="where XTTS runs: auto = NVIDIA GPU, else Mac GPU (mps), else CPU")
+    ap.add_argument("--tts-device", default="auto", choices=["auto", "cuda", "mlx", "mps", "cpu"],
+                    help="where XTTS runs: auto = NVIDIA GPU, else Mac GPU (mlx; mps: the same through PyTorch, "
+                         "slower), else CPU")
     ap.add_argument("--whisper-model", default="small")
     ap.add_argument("--whisper-compute", default="float16",
                     help="NVIDIA only: float16 or int8_float16 (frees ~0.4 GB of VRAM, useful with a 12b LLM)")

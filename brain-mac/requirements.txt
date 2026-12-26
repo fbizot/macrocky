@@ -1,9 +1,8 @@
 # Rocky hexapod -- by DeadPohl (https://www.instagram.com/_deadpohl_)
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Top-level dependencies of the brain on a Mac with Apple Silicon (Python
-# 3.13, macOS 15.1 or later). Same versions as requirements.txt, except torch
-# (the PyPI build, with Metal) and Whisper, which runs on MLX.
-# Installed by install_mac.sh.
+# 3.13, macOS 15 or later). Same versions as brain/requirements.txt, except torch
+# (the PyPI build); the voice and Whisper run on MLX. Installed by install.sh.
 torch==2.8.0
 torchaudio==2.8.0
 
@@ -11,6 +10,7 @@ torchaudio==2.8.0
 coqui-tts==0.27.5
 # (needed by coqui-tts, which does not declare it)
 six
+mlx==0.33.0
 mlx-whisper==0.4.3
 # (for its Silero voice detector; Whisper itself runs on MLX)
 faster-whisper==1.2.1

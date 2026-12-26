@@ -5,7 +5,7 @@
 > **MacRocky:** a personal fork of
 > [deadpohl/rocky-hexapod](https://github.com/deadpohl/rocky-hexapod) by
 > DeadPohl, that makes the AI brain run on Macs with Apple Silicon: see
-> [the brain on a Mac](docs/guides/brain/03-brain-on-mac.md). Same licenses,
+> [the brain on a Mac](brain-mac/README.md). Same licenses,
 > non-commercial use only.
 
 > **Before you dive in, a few honest words**
@@ -378,7 +378,7 @@ Do the robot guides first (up to "first steps"), then:
 1. [The brain on the PC](docs/guides/brain/01-brain-on-pc.md)
 2. [Talking with Rocky](docs/guides/brain/02-talking-with-rocky.md)
 
-On a Mac with Apple Silicon: [the brain on a Mac](docs/guides/brain/03-brain-on-mac.md)
+On a Mac with Apple Silicon: [the brain on a Mac](brain-mac/README.md)
 replaces guide 01.
 
 Reference: [hardware (PC)](docs/hardware.md#part-3-the-ai-brain-pc),
@@ -406,7 +406,7 @@ The AI part is the more handmade one. Known rough edges:
   (the robot still walks with the gamepad). Weak wifi means lag, and the
   autonomy mode drops back to manual control if the PC goes silent.
 - **Windows first.** The author only ever ran and tested the brain on Windows;
-  this fork adds [the Mac](docs/guides/brain/03-brain-on-mac.md), not tested on
+  this fork adds [the Mac](brain-mac/README.md), not tested on
   a real one yet.
 - **Bluetooth is unstable when Rocky's voice plays on the robot.** The Pi
   3B+ Bluetooth chip crashed after a few minutes of continuous audio with the
@@ -428,6 +428,7 @@ The AI part is the more handmade one. Known rough edges:
 | `body/` | The printed body: STL parts (`body/stl/`) and the parametric generator that makes them (`body/cad/`, build123d, with a local web interface). |
 | `robot/` | Everything that runs on the Raspberry Pi: gait, IK, control modes, web server and pages, gamepad bridge, display, camera stream, autonomy, calibration and diagnostics tools, systemd services, `setup.sh`. |
 | `brain/` | The PC brain (Windows): wake word, speech to text, LLM, voice, vision, body moves, features, launchers (`.bat`). |
+| `brain-mac/` | What only a Mac needs to run the brain: voice and speech recognition on MLX, installer, launchers, benchmark. The rest of the brain is shared, in `brain/`. |
 | `firmware/` | The ESP32 Arduino sketch: real-time servo control over 2x PCA9685. |
 | `sim/` | 3D web simulator and emote editor (`sim/server.py`), physics simulation (`sim/physics/`, PyBullet; MuJoCo model package). |
 | `tests/` | pytest tests for the robot and brain code. |

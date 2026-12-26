@@ -1,17 +1,17 @@
 # Rocky hexapod -- by DeadPohl (https://www.instagram.com/_deadpohl_)
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """
-bench_mac.py -- Measures the brain on this computer, without microphone,
+bench.py -- Measures the brain on this computer, without microphone,
 speaker or robot: hearing, voice and LLM, first alone, then the voice with
 everything loaded, plus the memory left.
 
-    .venv-tts/bin/python bench_mac.py                 the default settings
-    .venv-tts/bin/python bench_mac.py --all-voices    also XTTS in fp32 and on the CPU
-    .venv-tts/bin/python bench_mac.py --model ggml-org/gemma-4-12B-it-GGUF:Q4_0
+    .venv/bin/python bench.py                 the default settings
+    .venv/bin/python bench.py --all-voices    also XTTS through PyTorch, on the GPU and on the CPU
+    .venv/bin/python bench.py --model ggml-org/gemma-4-12B-it-GGUF:Q4_0
 
 What to look at: the voice must run faster than speech (speed above ~1.3x,
 otherwise there are gaps), and the first sound come quickly. Results are also
-written to logs/bench_mac.json.
+written to logs/bench.json.
 """
 import argparse
 import gc
@@ -19,13 +19,16 @@ import json
 import os
 import platform
 import statistics
+import sys
 import time
 
 import numpy as np
 
-import voice_core as vc
-from accel import empty_cache, load_whisper, mac_llm, memory_pressure, ram_mb
-from rocky_voice import ROCKY_VOICE
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "brain"))
+
+import voice_core as vc  # noqa: E402
+from accel import empty_cache, has_mlx, load_whisper, mac_llm, memory_pressure, ram_mb  # noqa: E402
+from rocky_voice import ROCKY_VOICE  # noqa: E402
 
 SENTENCES = ("Bonjour ami ! Moi très content de te voir, question ?",
              "Cette machine, beaucoup de boutons, moi pas comprendre.",
@@ -67,7 +70,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--model", default=mac_llm(), help="LLM (default: the one Rocky picks for this memory)")
     ap.add_argument("--whisper-model", default="small")
-    ap.add_argument("--all-voices", action="store_true", help="also XTTS in fp32 and on the CPU")
+    ap.add_argument("--all-voices", action="store_true", help="also XTTS through PyTorch, on the GPU and on the CPU")
     ap.add_argument("--no-llm", action="store_true")
     args = ap.parse_args()
     results = {"machine": platform.machine(), "system": platform.platform(), "torch": vc.torch.__version__}
@@ -75,9 +78,9 @@ def main():
 
     print("\n--- Voice (XTTS-v2)")
     gpu = vc.accel.torch_device()
-    setups = [(gpu, True)] if gpu != "cpu" else [("cpu", False)]
-    if args.all_voices and gpu != "cpu":
-        setups = [("cpu", False), (gpu, False)] + setups   # the default one last: it stays loaded
+    setups = [("mlx", True)] if has_mlx() else [(gpu, gpu != "cpu")]
+    if args.all_voices:   # the default one last: it stays loaded
+        setups = [s for s in (("cpu", False), (gpu, gpu != "cpu")) if s not in setups] + setups
     xtts = voice = audio = None
     for device, half in setups:
         xtts = voice = None
@@ -92,7 +95,7 @@ def main():
             print(f"  {label}: FAILED ({type(e).__name__}: {e})")
             results[f"voice {label}"] = f"failed: {e}"
             continue
-        decoder = next(xtts.hifigan_decoder.parameters()).device.type
+        decoder = "mlx" if hasattr(xtts, "mlx") else next(xtts.hifigan_decoder.parameters()).device.type
         print(f"  {label} (decoder: {decoder}): first sound {first:.2f} s, {speed:.1f}x real time")
         results[f"voice {label}"] = {"first_s": round(first, 3), "speed_x": round(speed, 2), "decoder": decoder}
 
@@ -145,7 +148,7 @@ def main():
         finally:
             server.stop()
 
-    path = os.path.join(vc.SCRIPT_DIR, "logs", "bench_mac.json")
+    path = os.path.join(vc.SCRIPT_DIR, "logs", "bench.json")
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, "w", encoding="utf-8") as f:
         json.dump(results, f, indent=2)

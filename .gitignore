@@ -45,3 +45,6 @@ body/releases/
 body/settings.json
 body/cad/vendor/
 robot/display/screens/live/
+
+# Brain on a Mac
+brain-mac/.venv/

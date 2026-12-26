@@ -4,32 +4,36 @@
 """
 accel.py -- Everything that depends on the computer running the brain:
 Windows + NVIDIA (the author's setup, unchanged) or a Mac with Apple Silicon.
+The rest of brain/ is common; what only a Mac needs is in brain-mac/.
 
 On a Mac the CPU and the GPU share the same memory, so there is no "VRAM" to
 watch: what counts is the memory left on the whole machine. Who runs where:
 
     LLM      llama.cpp, Metal (Homebrew's llama-server)
-    voice    XTTS-v2, PyTorch on the GPU (MPS)
-    hearing  Whisper, MLX on the GPU
+    voice    XTTS-v2, MLX on the GPU (brain-mac/xtts_mlx.py)
+    hearing  Whisper, MLX on the GPU (brain-mac/whisper_mlx.py)
     the rest (VAD, faces, voice recognition) on the CPU, as on Windows
 
 No torch at import time: light scripts can use this module.
 """
-import concurrent.futures
 import importlib.util
 import os
 import subprocess
 import sys
 import time
-import types
 
 IS_MAC = sys.platform == "darwin"
 IS_WINDOWS = os.name == "nt"
 
+MAC_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "brain-mac")
 if IS_MAC:
+    sys.path.append(MAC_DIR)
     # An operation missing from PyTorch's Metal backend runs on the CPU
     # instead of stopping Rocky. Must be set before torch is imported.
     os.environ.setdefault("PYTORCH_ENABLE_MPS_FALLBACK", "1")
+
+# MLX keeps freed buffers for itself: capped, the memory is shared with the LLM
+MLX_CACHE_MB = 512
 
 # LLM by memory size. 16 GB: the E4B model (4.6 GB) leaves room for the voice,
 # Whisper and macOS. The 12B (7.2 GB), the model of the author's tests, would
@@ -41,13 +45,6 @@ MAC_BIG_FROM_GB = 20
 # Free memory wanted at launch, in MB (estimates: LLM file + image module +
 # context, and ~3 GB for Python, XTTS and Whisper).
 MAC_NEEDED_MB = {MAC_LLM_SMALL: 8500, MAC_LLM_BIG: 11500}
-
-# Whisper size -> weights converted for MLX
-MLX_WHISPER = {"tiny": "mlx-community/whisper-tiny-mlx", "base": "mlx-community/whisper-base-mlx",
-               "small": "mlx-community/whisper-small-mlx", "medium": "mlx-community/whisper-medium-mlx-8bit",
-               "large-v3": "mlx-community/whisper-large-v3-mlx",
-               "large-v3-turbo": "mlx-community/whisper-large-v3-turbo", "turbo": "mlx-community/whisper-turbo"}
-
 
 # ------------------------------------------------------------------- memory
 
@@ -92,8 +89,13 @@ def torch_device(wanted="auto"):
     return "mps" if torch.backends.mps.is_available() else "cpu"
 
 
+def has_mlx():
+    return IS_MAC and importlib.util.find_spec("mlx") is not None
+
+
 def empty_cache():
-    """Gives back the GPU memory PyTorch keeps in reserve."""
+    """Gives back the GPU memory PyTorch keeps in reserve (MLX: see
+    MLX_CACHE_MB)."""
     import torch
     if torch.cuda.is_available():
         torch.cuda.empty_cache()
@@ -103,43 +105,10 @@ def empty_cache():
 
 # ------------------------------------------------------------------ hearing
 
-class MlxWhisper:
-    """Whisper on the Mac's GPU (MLX), with the part of faster-whisper's
-    interface the brain uses: transcribe() -> (segments, info).
-
-    All calls go through one thread: MLX ties its GPU queue to the thread
-    that created it, while the brain transcribes from several (early
-    transcription, keepwarm, end-of-voice check)."""
-
-    def __init__(self, name="small"):
-        self.repo = MLX_WHISPER.get(name, name)
-        self._pool = concurrent.futures.ThreadPoolExecutor(1, thread_name_prefix="mlx-whisper")
-
-    def transcribe(self, audio, language=None, condition_on_previous_text=False, word_timestamps=False,
-                   hotwords=None, beam_size=1, **_):
-        # beam_size: MLX's Whisper only decodes with beam_size=1, the brain's setting.
-        # hotwords: faster-whisper puts them where an initial prompt goes.
-        return self._pool.submit(self._run, audio, language, condition_on_previous_text, word_timestamps,
-                                 hotwords).result()
-
-    def _run(self, audio, language, condition, words, hotwords):
-        import mlx.core as mx
-        import mlx_whisper
-        # MLX keeps freed buffers for itself: capped, the memory is shared with the LLM
-        mx.set_cache_limit(256 * 2 ** 20)
-        r = mlx_whisper.transcribe(audio, path_or_hf_repo=self.repo, language=language, verbose=None,
-                                   condition_on_previous_text=condition, word_timestamps=words,
-                                   initial_prompt=hotwords)
-        segments = [types.SimpleNamespace(
-            text=s["text"], start=s["start"], end=s["end"],
-            words=[types.SimpleNamespace(word=w["word"], start=w["start"], end=w["end"]) for w in s.get("words", [])])
-            for s in r["segments"]]
-        return segments, types.SimpleNamespace(language=r.get("language"))
-
-
 def load_whisper(name, compute_type):
     """Whisper on the best device: NVIDIA, Mac GPU (MLX), else the CPU."""
     if IS_MAC and importlib.util.find_spec("mlx_whisper"):
+        from whisper_mlx import MlxWhisper
         return MlxWhisper(name)
     from faster_whisper import WhisperModel
     import torch

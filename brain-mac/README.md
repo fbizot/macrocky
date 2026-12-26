@@ -1,14 +1,26 @@
 <!-- Rocky hexapod -- by DeadPohl (https://www.instagram.com/_deadpohl_) -->
 <!-- SPDX-License-Identifier: CC-BY-NC-4.0 -->
-# 03. The brain on a Mac (Apple Silicon)
+# The brain on a Mac (Apple Silicon)
 
-*Added by the MacRocky fork. The Mac version of [guide 01](01-brain-on-pc.md).*
+*Added by the MacRocky fork. The Mac version of [guide 01](../docs/guides/brain/01-brain-on-pc.md).*
 
-> **State:** written and tested on Linux (tests, voice, hearing and LLM on the
-> CPU). The parts that use the Mac's GPU (Metal, MLX), its microphone and its
-> camera have **not run on a real Mac yet**: start with `bench_mac.py`, below.
+> **State:** being tuned on a real Mac (M1 Pro). Speech recognition works there;
+> the voice, first at 0.7x real time through PyTorch, was rewritten for MLX and
+> has to be measured again: run `bench.py`, below. The microphone and the camera
+> have not been tried on a Mac yet.
 
-Target: a Mac with Apple Silicon, 16 GB of memory, macOS 15.1 or later.
+What only a Mac needs is in this folder. Rocky's behavior (conversation, memory,
+gestures, faces) is common to both computers, in [`brain/`](../brain/).
+
+| File | What |
+|---|---|
+| `install.sh`, `requirements.txt` | installer, Python packages |
+| `Rocky*.command` | launchers |
+| `xtts_mlx.py` | the voice (XTTS-v2) on the GPU, through MLX |
+| `whisper_mlx.py` | speech recognition on the GPU, through MLX |
+| `bench.py` | measures this Mac |
+
+Target: a Mac with Apple Silicon, 16 GB of memory, macOS 15 or later.
 About 10 GB of free disk space.
 
 ## What changes from the PC
@@ -18,7 +30,7 @@ The CPU and the GPU of a Mac share one memory, and there is no CUDA.
 | | PC (NVIDIA) | Mac |
 |---|---|---|
 | LLM | Gemma 4 12B, llama.cpp CUDA, file from Ollama | llama.cpp Metal (Homebrew), which downloads the model itself; no Ollama |
-| Voice | XTTS-v2 on CUDA | the same voice, PyTorch on the GPU (MPS); its decoder goes to the CPU if Metal refuses it |
+| Voice | XTTS-v2 on CUDA | the same voice and weights, on MLX |
 | Hearing | faster-whisper on CUDA | the same Whisper size (small), on MLX |
 | Voice detector, faces, your voice | CPU | CPU |
 | Memory watch | `nvidia-smi` | free memory at launch, then macOS's memory pressure |
@@ -42,27 +54,26 @@ To try the 12B on 16 GB, close everything and add
 
    ```bash
    git clone https://github.com/fbizot/macrocky
-   cd macrocky/brain
-   ./install_mac.sh
+   cd macrocky/brain-mac
+   ./install.sh
    ```
 
    It installs llama.cpp and Python 3.13 (Homebrew), the Python packages in
-   `brain/.venv-tts`, and the face and voice recognition models.
-3. With a robot: put its address in `settings.conf` (`ROBOT_HOST`).
+   `brain-mac/.venv`, and the face and voice recognition models.
+3. With a robot: put its address in `brain/settings.conf` (`ROBOT_HOST`).
    Photos go to `~/Movies/Rocky` (`VIDEOS_DIR`).
 
 ## Measure
 
 ```bash
-.venv-tts/bin/python bench_mac.py
+.venv/bin/python bench.py
 ```
 
 No microphone, speaker or robot needed. The first run downloads the models.
 It gives the delay before the first sound, the speed of the voice (it must
 stay above real time, about 1.3x, or there are gaps), the time to understand a
 sentence, the speed of the LLM, and the memory left with everything loaded.
-`--all-voices` compares the voice on the GPU and on the CPU. If another setting
-wins, pass it to Rocky: `--tts-device cpu`, or `--xtts-fp32`.
+`--all-voices` also measures the voice through PyTorch, on the GPU and the CPU.
 
 ## Launchers
 

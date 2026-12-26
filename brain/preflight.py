@@ -255,22 +255,20 @@ def _enter_pressed(seconds):
 def _mac(r, model):
     """GPU, memory and macOS version of a Mac."""
     import platform
-
-    import torch
     version = tuple(int(x) for x in (platform.mac_ver()[0] or "0").split(".")[:2])
     if platform.machine() != "arm64":
         r.bad("Intel Mac, or Python running under Rosetta: an Apple Silicon Python is needed")
-    elif not torch.backends.mps.is_available():
-        r.bad("Mac GPU not available to PyTorch (MPS)")
-    elif version < (15, 1):
-        r.warn(f"macOS {platform.mac_ver()[0]}: 15.1 or later is needed for the whole voice to run on the GPU")
+    elif version < (15, 0):
+        r.warn(f"macOS {platform.mac_ver()[0]}: 15 or later is needed")
+    elif accel.has_mlx():
+        r.ok(f"voice on the Mac GPU (MLX), macOS {platform.mac_ver()[0]}")
     else:
-        r.ok(f"Mac GPU (MPS), macOS {platform.mac_ver()[0]}")
+        r.warn("mlx missing: the voice will be too slow (run brain-mac/install.sh)")
     import importlib.util
     if importlib.util.find_spec("mlx_whisper"):
         r.ok("Whisper on the GPU (MLX)")
     else:
-        r.warn("mlx-whisper missing: Whisper on the CPU, slower (pip install -r requirements-mac.txt)")
+        r.warn("mlx-whisper missing: Whisper on the CPU, slower (run brain-mac/install.sh)")
     free, total = ram_mb() or (0, 0)
     need = accel.MAC_NEEDED_MB.get(model, 8500)
     msg = f"free memory {free / 1024:.1f} GB of {total / 1024:.0f}"

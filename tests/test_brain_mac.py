@@ -1,8 +1,8 @@
 # Rocky hexapod -- by DeadPohl (https://www.instagram.com/_deadpohl_)
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """
-The Mac side of the brain (accel.py, llm.py): choices and plumbing, checked
-on any system, without a GPU, a model or a Mac.
+The Mac side of the brain (accel.py, llm.py, brain-mac/): choices and
+plumbing, checked on any system, without a GPU, a model or a Mac.
 """
 import os
 import subprocess
@@ -15,6 +15,7 @@ import numpy as np
 import pytest
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "brain"))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "brain-mac"))
 
 import accel  # noqa: E402
 import llm  # noqa: E402
@@ -69,7 +70,8 @@ def test_mlx_whisper_single_thread(monkeypatch):
     whisper.transcribe = transcribe
     for name, mod in (("mlx", mlx), ("mlx.core", core), ("mlx_whisper", whisper)):
         monkeypatch.setitem(sys.modules, name, mod)
-    w = accel.MlxWhisper("small")
+    from whisper_mlx import MlxWhisper
+    w = MlxWhisper("small")
     results = []
     threads = [threading.Thread(target=lambda: results.append(w.transcribe(
         np.zeros(16000, np.float32), language="fr", beam_size=1, hotwords="Rocky", word_timestamps=True)))
@@ -152,3 +154,52 @@ def test_language_setting(monkeypatch, tmp_path):
     assert bs.language_mode(mode="fr") == "fr" and bs.language_mode(language="fr") == "mix"
     conf.write_text("ROCKY_LANGUAGE=de\n", encoding="utf-8")
     assert bs.language_mode(fallback="fr") == "fr"
+
+
+def test_voice_on_mlx_same_as_pytorch():
+    """brain-mac/xtts_mlx.py against the original networks, small and with
+    random weights: same hidden states, same sound, streamed or not."""
+    pytest.importorskip("TTS")
+    mx = pytest.importorskip("mlx.core")
+    torch = pytest.importorskip("torch")
+    from TTS.tts.layers.xtts.gpt import GPT
+    from TTS.vocoder.models.hifigan_generator import HifiganGenerator
+    import xtts_mlx
+    torch.manual_seed(0)
+    gpt = GPT(layers=2, model_dim=64, heads=4, max_text_tokens=20, max_mel_tokens=30, number_text_tokens=50,
+              num_audio_tokens=100, start_audio_token=98, stop_audio_token=99, use_perceiver_resampler=False).eval()
+    gpt.init_gpt_for_inference()
+    prefix = torch.randn(1, 7, 64)
+    codes = [5, 17, 42, 3]
+    with torch.inference_mode():
+        x = torch.cat([prefix, gpt.mel_embedding(torch.tensor([[98, *codes]])) + gpt.mel_pos_embedding.emb.weight[:5]], 1)
+        want = gpt.final_norm(gpt.gpt(inputs_embeds=x).last_hidden_state)[0, 7:].numpy()
+    g = xtts_mlx.Gpt(gpt, mx.float32)
+    cache = [None, None]
+    start = (g.codes[98] + g.positions[0])[None, None]
+    got = [g._forward(mx.concatenate([mx.array(prefix.numpy()), start], axis=1), cache, 0)]
+    for i, c in enumerate(codes):
+        got.append(g._forward((g.codes[c] + g.positions[i + 1])[None, None], cache, 8 + i))
+    assert np.allclose(np.concatenate([np.array(h) for h in got]), want, atol=1e-4)
+    out = list(g.stream(prefix.numpy(), top_k=10, top_p=0.9, temperature=1.0, repetition_penalty=2.0))
+    assert 1 <= len(out) <= g.max_codes and out[0][1].shape == (1, 64)
+    assert all(c != 99 for c, _ in out[:-1])
+
+    gen = HifiganGenerator(16, 1, "1", [[1, 3, 5]] * 3, [3, 7, 11], [16, 16, 4, 4], 32, [8, 8, 2, 2],
+                           inference_padding=0, cond_channels=8, conv_pre_weight_norm=False,
+                           conv_post_weight_norm=False, conv_post_bias=False, cond_in_each_up_layer=True).eval()
+    z, voice = torch.randn(1, 16, 40), torch.randn(1, 8, 1)
+    with torch.inference_mode():
+        whole = gen(z, g=voice)[0, 0].numpy()
+    decoder = xtts_mlx.Decoder(gen)
+    engine = xtts_mlx.Engine.__new__(xtts_mlx.Engine)
+    engine._pool, engine.decoder, engine._frames = accel_pool(), decoder, 0
+    assert np.allclose(engine.decode(z[:, :, :30], voice)[0, 0].numpy()[:-256 * 14], whole[:256 * 16], atol=1e-4)
+    # second chunk: XTTS uses it from 1024 samples before the end of the first
+    second = engine.decode(z[0], voice)[0, 0].numpy()
+    assert len(second) == len(whole) and np.allclose(second[30 * 256 - 1024:], whole[30 * 256 - 1024:], atol=1e-4)
+
+
+def accel_pool():
+    import concurrent.futures
+    return concurrent.futures.ThreadPoolExecutor(1)
