@@ -51,6 +51,13 @@ Measured on a MacBook Pro M1 Pro, 32 GB, on battery with other programs open:
 | E4B | 30 tokens/s, first word in 0.07 s, 11.1 GB of memory left |
 | 12B | 7 to 8 tokens/s, first word in 0.40 to 0.46 s, 8 GB left |
 
+On a Mac, Rocky looks at the camera only when your words ask for it ("regarde",
+"de quelle couleur...", see `brain/understand.py`) or when he speaks up on his
+own. With an image on every sentence, the E4B described the person in front of
+it instead of answering: 16 good replies out of 33, against 30 without the
+image (one photo, `brain/chat_scenarios/comprehension.json`). `--vision auto`
+gives the author's behavior back.
+
 ## Install
 
 1. Install [Homebrew](https://brew.sh) if you do not have it.

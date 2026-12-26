@@ -41,6 +41,7 @@ import faces
 import llm
 import rocky_moves as moves
 import rocky_voice as rv
+import understand
 import voice_core as vc
 import voice_id
 from hexapod_link import HexapodLink
@@ -100,7 +101,7 @@ def jpeg_b64(path, max_side=640):
     return base64.b64encode(cv2.imencode(".jpg", f, [cv2.IMWRITE_JPEG_QUALITY, 85])[1].tobytes()).decode()
 
 
-def run(scenario, images, lang, model, out):
+def run(scenario, images, lang, model, out, asked_only=False):
     system = open(rv.SYSTEM_PROMPT_PATH, encoding="utf-8").read()
     if lang == "fr":
         system += "\n\n" + FRENCH_OVERRIDE
@@ -123,6 +124,8 @@ def run(scenario, images, lang, model, out):
     alter_ego = False   # "real Rocky" (as in rocky_voice: your words turn it on and off)
     for turn in scenario:
         who, image = turn["who"], turn.get("image")
+        if asked_only and who == "toi" and not understand.wants_view(turn["text"]):
+            image = None   # same as rocky_voice --vision asked
         content = turn["text"] if who == "toi" else PROMPTS[who]
         out(f"\n[{who}]" + (f" (image: {image})" if image else "") + (f" {content}" if who == "toi" else ""))
         msg = {"role": "user", "content": content}
@@ -176,8 +179,10 @@ def run(scenario, images, lang, model, out):
                 raw.append(s)
                 first_s = first_s or time.time() - t0
                 past = [] if retake else list(recent)   # same as rocky_voice.speech_filter(repeats=...)
-                o = drop_repeats(limit_emphasis(rocky_line(s, True, lang), past, said, rhyme=rhymes_with_bien(friend)),
-                                 past + said)
+                o = limit_emphasis(rocky_line(s, True, lang), past, said, rhyme=rhymes_with_bien(friend))
+                if who == "toi" and understand.is_question(content):
+                    past = []   # same as rocky_voice.speech_filter(answering=...)
+                o = drop_repeats(o, past + said)
                 o = drop_stale(o, past, said)
                 o, asked = one_question(o, asked, allow_q or ("point" in accepted and since_q >= 1), bool(said))
                 if o:
@@ -254,6 +259,8 @@ def main():
     ap.add_argument("--mode", choices=["fr", "en", "both"], default="both", help="Rocky's language")
     ap.add_argument("--model", default="gemma4-12b-nodraft")
     ap.add_argument("--repeat", type=int, default=1, help="replay N times (the LLM varies from one run to the next)")
+    ap.add_argument("--vision", choices=["asked", "always"], default="asked" if vc.accel.IS_MAC else "always",
+                    help="asked: a line gets its image only if its words need it (like rocky_voice)")
     ap.add_argument("--no-images", action="store_true", help="same lines, without the images (does the image mislead it?)")
     ap.add_argument("--fetch", action="store_true", help="download the scenarios' Wikimedia images")
     ap.add_argument("--llm", choices=["ollama", "llamacpp"], default="llamacpp", help="see llm.py (llamacpp: like Rocky)")
@@ -295,7 +302,7 @@ def run_all(args, scenario, images, name):
                     f.write(line + "\n")
                     f.flush()
                 out(f"=== {name} -- Rocky in {lang} -- {args.model} ({args.llm}) -- run {k + 1}/{args.repeat}")
-                run(scenario, images, lang, args.model, out)
+                run(scenario, images, lang, args.model, out, args.vision == "asked")
             print(f"-> {path}")
 
 
