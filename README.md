@@ -66,6 +66,7 @@
 |---|---|---|
 | Drive a 3D Rocky, make poses, gaits and emotes | Windows, macOS, Linux | Double-click `Simulator.bat` or `Simulator.command` in `sim/extended/`: [extended simulator](docs/guides/robot/08-extended-simulator.md#start-it) |
 | To talk to him: voice, hearing, camera, without the robot | Mac with Apple Silicon | [The brain on a Mac](brain-mac/README.md): one command installs everything, models included |
+| A much lighter brain, in French, meant for a small board (experimental) | Mac with Apple Silicon, Raspberry Pi 5 (never tried on one) | [The mini brain](brain-mini/README.md) |
 
 ## Support the project
 
@@ -437,6 +438,7 @@ The AI part is the more handmade one. Known rough edges:
 | `robot/` | Everything that runs on the Raspberry Pi: gait, IK, control modes, web server and pages, gamepad bridge, display, camera stream, autonomy, calibration and diagnostics tools, systemd services, `setup.sh`. |
 | `brain/` | The PC brain (Windows): wake word, speech to text, LLM, voice, vision, body moves, features, launchers (`.bat`). |
 | `brain-mac/` | What only a Mac needs to run the brain: voice and speech recognition on MLX, installer, launchers, benchmark. The rest of the brain is shared, in `brain/`. |
+| `brain-mini/` | A separate, much lighter brain, to run inside the robot one day: experimental, no camera. |
 | `firmware/` | The ESP32 Arduino sketch: real-time servo control over 2x PCA9685. |
 | `sim/` | 3D web simulator and emote editor (`sim/server.py`), physics simulation (`sim/physics/`, PyBullet; MuJoCo model package), extended simulator for the remote and the brain (`sim/extended/run.py`). |
 | `tests/` | pytest tests for the robot and brain code. |

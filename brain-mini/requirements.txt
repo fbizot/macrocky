@@ -1,0 +1,12 @@
+# Rocky hexapod -- by DeadPohl (https://www.instagram.com/_deadpohl_)
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+# The mini brain (Python 3.11 or later; macOS, Linux, Raspberry Pi OS 64-bit).
+# No torch. llama.cpp comes apart, see install.sh.
+sherpa-onnx==2.0.4
+piper-tts==1.9.2
+sounddevice==0.5.6
+soundfile==0.14.0
+numpy==2.5.3
+huggingface_hub>=1.0
+requests==2.34.2
+websocket-client==1.9.2
