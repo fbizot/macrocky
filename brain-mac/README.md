@@ -154,7 +154,10 @@ the LLM first if you want another one: `./Rocky_dry_run.command standard`.
 | `Rocky_EN.command` | On the robot, always in English |
 
 The first two speak French, unless `settings.conf` holds `ROCKY_LANGUAGE=en`
-(the simulator's language selector writes it). It is read when Rocky starts.
+(the simulator's language selector writes it). It is read when Rocky
+starts. So is `ROCKY_VOICE`, for another voice:
+`ROCKY_VOICE=Nova Hogarth`, for example, is a woman's voice. `.venv/bin/python
+../brain/voices.py --list` gives the 58 names.
 
 Check first with `./Rocky_dry_run.command --check`: `OK` is good, `!!` needs an
 eye, `KO` must be fixed.
