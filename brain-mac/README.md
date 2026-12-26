@@ -4,9 +4,9 @@
 
 *Added by the MacRocky fork. The Mac version of [guide 01](../docs/guides/brain/01-brain-on-pc.md).*
 
-> **State:** installed and measured on a real Mac (M1 Pro, figures below). A
-> conversation with the microphone, the camera and the speakers has not been
-> tried on a Mac yet, nor has a 16 GB Mac.
+> **State:** installed, measured and used for real conversations (microphone,
+> camera, speakers) on one MacBook Pro M1 Pro, 32 GB, macOS 26. Never tried
+> with the robot, nor on a 16 GB Mac.
 
 What only a Mac needs is in this folder. Rocky's behavior (conversation, memory,
 gestures, faces) is common to both computers, in [`brain/`](../brain/).
@@ -30,7 +30,7 @@ The CPU and the GPU of a Mac share one memory, and there is no CUDA.
 |---|---|---|
 | LLM | Gemma 4 12B, llama.cpp CUDA, file from Ollama | llama.cpp Metal (Homebrew), which downloads the model itself; no Ollama |
 | Voice | XTTS-v2 on CUDA | the same voice and weights, on MLX |
-| Hearing | faster-whisper on CUDA | the same Whisper size (small), on MLX |
+| Hearing | faster-whisper on CUDA | Whisper on MLX (turbo from 24 GB of memory, else small) |
 | Voice detector, faces, your voice | CPU | CPU |
 | Memory watch | `nvidia-smi` | free memory at launch, then macOS's memory pressure |
 
@@ -84,7 +84,8 @@ gives the author's behavior back.
 .venv/bin/python bench.py
 ```
 
-No microphone, speaker or robot needed. The first run downloads the models.
+No microphone, speaker or robot needed. Close the programs that use the GPU
+(3D, slicer, video): one run beside them gave 1.1x instead of 1.7x. The first run downloads the models.
 It gives the delay before the first sound, the speed of the voice (it must
 stay above real time, about 1.3x, or there are gaps), the time to understand a
 sentence, the speed of the LLM, and the memory left with everything loaded.
@@ -108,6 +109,15 @@ eye, `KO` must be fixed.
 
 macOS asks once for the microphone and the camera, on behalf of the Terminal.
 If you refused: System Settings > Privacy & Security > Microphone, and Camera.
+
+## Tests
+
+They need no microphone, model or robot:
+
+```bash
+.venv/bin/pip install pytest flask flask-sock
+.venv/bin/python -m pytest ../tests
+```
 
 ## If something is wrong
 

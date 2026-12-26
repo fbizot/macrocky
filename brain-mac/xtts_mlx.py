@@ -1,6 +1,6 @@
 # Rocky hexapod -- by DeadPohl (https://www.instagram.com/_deadpohl_)
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
-# macOS port: MacRocky fork.
+# macOS port by fbizot, https://github.com/fbizot/macrocky
 """
 xtts_mlx.py -- XTTS-v2 on the GPU of a Mac, through MLX.
 

@@ -1,6 +1,6 @@
 # Rocky hexapod -- by DeadPohl (https://www.instagram.com/_deadpohl_)
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
-# macOS port: MacRocky fork.
+# macOS port by fbizot, https://github.com/fbizot/macrocky
 """
 whisper_mlx.py -- Speech recognition on the GPU of a Mac, through MLX.
 """
@@ -16,6 +16,11 @@ MLX_WHISPER = {"tiny": "mlx-community/whisper-tiny-mlx", "base": "mlx-community/
                "large-v3": "mlx-community/whisper-large-v3-mlx",
                "turbo": "mlx-community/whisper-large-v3-turbo-8bit",   # 0.9 GB, large-v3 with a light decoder
                "large-v3-turbo": "mlx-community/whisper-large-v3-turbo"}
+
+# Above this, the text repeats itself ("Camille, Camille, Camille..."): noise that
+# Whisper fills with the names given as hints. Its own limit, but it keeps the
+# text of the last try.
+LOOP_RATIO = 2.4
 
 
 def _folder(repo):
@@ -68,5 +73,5 @@ class MlxWhisper:
         segments = [types.SimpleNamespace(
             text=s["text"], start=s["start"], end=s["end"],
             words=[types.SimpleNamespace(word=w["word"], start=w["start"], end=w["end"]) for w in s.get("words", [])])
-            for s in r["segments"]]
+            for s in r["segments"] if s.get("compression_ratio", 0) <= LOOP_RATIO]
         return segments, types.SimpleNamespace(language=r.get("language"))

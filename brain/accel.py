@@ -1,6 +1,6 @@
 # Rocky hexapod -- by DeadPohl (https://www.instagram.com/_deadpohl_)
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
-# macOS port: MacRocky fork.
+# macOS port by fbizot, https://github.com/fbizot/macrocky
 """
 accel.py -- Everything that depends on the computer running the brain:
 Windows + NVIDIA (the author's setup, unchanged) or a Mac with Apple Silicon.

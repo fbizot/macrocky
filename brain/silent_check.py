@@ -189,8 +189,9 @@ def main():
         ("\"come to me\" starts before its reply",
          "[come] debut" in out and out.index("[come] debut") < out.index("[rocky]", out.index("come to me"))),
         ("a new name said out loud is taken", "-> Max" in out),
-        ("... and he answers to it", "-> Max" in out and "Max" in "".join(
-            line for line in out[out.index("-> Max"):].splitlines() if "[rocky]" in line)),
+        ("... and he gives it when asked", "Max" in " ".join(
+            line for line in out[out.find("is your name?"):].split("[latency]")[0].splitlines() if "[rocky]" in line)
+         and "is your name?" in out),
         ("the music is recognized", "[musique] musique !" in out),
         ("it dances (dry run)", "rocky_dance" in out),
         ("a word when the music stops", "[musique] finie -- Rocky commente" in out),

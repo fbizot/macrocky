@@ -2505,11 +2505,21 @@ def main():
     summary = {"text": "", "job": None}   # rolling summary (see SUMMARY_*)
     history_lock = threading.RLock()   # held during a reply: nobody else touches the messages
 
+    def current_prompt():
+        return full_prompt() + (SUMMARY_NOTE.format(summary=summary["text"]) if summary["text"] else "")
+
+    def read_ahead():
+        """llama.cpp reads the new system prompt while he talks."""
+        msgs = [dict(m) for m in messages] + [{"role": "user", "content": ""}]
+        try:
+            llm.chat(args.model, msgs, {**options, "num_predict": 1}, extra, timeout=60)
+        except Exception:  # noqa: BLE001 -- only a head start
+            pass
+
     def rename(new):
         """You give him another name: at once for listening, in settings.conf
-        for the next starts. The system prompt changes with the next summary
-        (now, everything would be read again); until then RENAME_NOTE and
-        your words in the history say it."""
+        for the next starts. The system prompt changes after this reply
+        (see new_name in the main loop): before, you would wait 5 s."""
         nonlocal own_hotwords
         print(f"[name] {own_name['now']} -> {new}")
         moment("nom", new)
@@ -2598,7 +2608,7 @@ def main():
         summary["text"] = job["text"]
         # Everything is read again anyway: with today's memories (your name...),
         # that the summary may have lost
-        messages[0]["content"] = full_prompt() + SUMMARY_NOTE.format(summary=summary["text"])
+        messages[0]["content"] = current_prompt()
         print(f"[memory] {len(job['msgs'])} old messages summarized: {summary['text'][:120]}")
         moment("memoire", f"conversation resumee ({len(job['msgs'])} messages)")
 
@@ -3492,6 +3502,12 @@ def main():
                 state["thinking"], state["retake"] = True, retake
                 try:
                     stats = reply(user_text, look, may_ask=fly_note == DUMB_NOTE)   # ("why?": his question is the moment)
+                    if new_name:
+                        # With only your words in the history, he said "My name Rocky" two sentences later
+                        with history_lock:
+                            messages[0]["content"] = current_prompt()
+                        if llama_server is not None and not args.no_prefill:
+                            threading.Thread(target=read_ahead, daemon=True).start()
                 finally:
                     state["thinking"], state["retake"] = False, False
                 if teach_frame is not None:

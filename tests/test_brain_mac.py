@@ -59,7 +59,9 @@ def test_mlx_whisper_single_thread(monkeypatch):
     def transcribe(audio, **kw):
         seen.append((threading.get_ident(), kw))
         return {"language": "fr", "segments": [{"text": " Rocky.", "start": 0.0, "end": 0.5,
-                                                 "words": [{"word": " Rocky.", "start": 0.0, "end": 0.5}]}]}
+                                                 "words": [{"word": " Rocky.", "start": 0.0, "end": 0.5}]},
+                                                {"text": " Camille," * 9, "start": 1.0, "end": 2.0,
+                                                 "compression_ratio": 5.1}]}
     core = types.ModuleType("mlx.core")
     core.set_cache_limit = lambda n: None
     mlx = types.ModuleType("mlx")
@@ -80,6 +82,7 @@ def test_mlx_whisper_single_thread(monkeypatch):
     assert len({ident for ident, _ in seen}) == 1
     assert seen[0][1]["initial_prompt"] == "Rocky" and seen[0][1]["path_or_hf_repo"].endswith("whisper-small-mlx")
     segments, info = results[0]
+    assert len(segments) == 1   # the loop is dropped
     assert segments[0].text.strip() == "Rocky." and segments[0].words[0].end == 0.5 and info.language == "fr"
 
 

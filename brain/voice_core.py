@@ -736,7 +736,7 @@ def record_utterance(vad, silence_seconds, max_seconds, interrupt=None, early=No
     return audio, t_end
 
 
-_WHISPER_HALLUCINATIONS = ("amara.org", "sous-titres réalisés", "sous-titrage", "merci d'avoir regardé",
+_WHISPER_HALLUCINATIONS = ("amara.org", "sous-titres réalisés", "sous-titres par", "sous-titrage", "merci d'avoir regardé",
                            "thanks for watching", "thank you for watching", "abonnez-vous")
 
 
