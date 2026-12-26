@@ -110,6 +110,7 @@ import numpy as np
 
 import features as features_mod
 import gaze as gaze_mod
+import naming
 import rocky_moves as moves
 import understand
 import voice_core as vc
@@ -183,8 +184,7 @@ PREFILL_MAX_AGE_S = 3.0
 # (8 out of 18 calls): giving it as a hotword fixes this (see vc.transcribe).
 HOTWORDS = ROBOT_NAME = brain_settings.robot_name()   # ROCKY_NAME in settings.conf, else Rocky
 wake.set_name(ROBOT_NAME)
-RENAME_NOTE = (" (Your friend just gave you a new name: from now on you are {name}, and only {name}. "
-               "React to your new name in one short sentence.)")
+
 # "over there", "thumbs"...: the image is needed to see your gesture (see GESTURES)
 LOOK_WORDS = ("regarde", "vois", "voir", "montre", "tiens", "look", "see", "this",
               "par là", "par la", "là-bas", "la-bas", "pouce", "bravo", "over there", "thumbs",
@@ -775,7 +775,7 @@ def main():
         print(f"[name] {ROBOT_NAME}")
     # The end-of-session log only needs his personality: with the body and
     # the memories (3271 tokens in all) it went over llama.cpp's 4096.
-    persona_prompt = understand.named_prompt(system_prompt, ROBOT_NAME)
+    persona_prompt = naming.named_prompt(system_prompt, ROBOT_NAME)
     mem = None
     if not args.no_memory:
         mem = RockyMemory()
@@ -809,7 +809,7 @@ def main():
 
     def full_prompt():
         """Personality, body and memories, for the name he goes by."""
-        return understand.named_prompt(base_prompt + ("\n\n" + mem.prompt_section() if mem else ""), own_name["now"])
+        return naming.named_prompt(base_prompt + ("\n\n" + mem.prompt_section() if mem else ""), own_name["now"])
     system_prompt = full_prompt()
     # On the real robot, Rocky is only awake in autonomous mode, handed over
     # and taken back with the gamepad (hold L1 + B, see robot/autonomy.py).
@@ -2547,7 +2547,7 @@ def main():
         convo = "\n".join(("Friend: " if m["role"] == "user" else f"{own_name['now']}: ") + history_text(m.get("content", ""))
                           for m in job["msgs"])
         msgs = [{"role": "system", "content": SUMMARY_SYSTEM},
-                {"role": "user", "content": understand.renamed(SUMMARY_PROMPT, own_name["now"]).format(
+                {"role": "user", "content": naming.renamed(SUMMARY_PROMPT, own_name["now"]).format(
                     previous=summary["text"] or "(none)", convo=convo)}]
         try:
             for _ in range(5):   # retry after an interruption (you talked)
@@ -3379,7 +3379,7 @@ def main():
                             or any(w in user_text.lower() for w in LOOK_WORDS))
                 state["question"] = user_text != CALL_PROMPT and understand.is_question(user_text)
                 state["stored"] = []
-                new_name = understand.new_name(heard) if user_text != CALL_PROMPT else None
+                new_name = naming.new_name(heard) if user_text != CALL_PROMPT else None
                 if new_name and new_name != own_name["now"]:
                     rename(new_name)
                     if own_hotwords:
@@ -3495,7 +3495,7 @@ def main():
                 user_text += timers_note()
                 user_text += voice_note
                 if new_name and not user_text.startswith("("):
-                    user_text += RENAME_NOTE.format(name=new_name)
+                    user_text += naming.RENAME_NOTE.format(name=new_name)
                 if retake:
                     print("[retake] your question asked again: he answers it again, with no repeat filter")
                     user_text += RETAKE_NOTE

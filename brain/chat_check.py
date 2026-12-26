@@ -39,6 +39,7 @@ import requests
 
 import faces
 import llm
+import naming
 import rocky_moves as moves
 import rocky_voice as rv
 import understand
@@ -107,7 +108,7 @@ def run(scenario, images, lang, model, out, asked_only=False, own_name="Rocky"):
         system += "\n\n" + FRENCH_OVERRIDE
     system += "\n\n" + open(rv.BODY_PROMPT_PATH, encoding="utf-8").read()
     system += "\n\n" + RockyMemory().prompt_section()
-    system = understand.named_prompt(system, own_name)
+    system = naming.named_prompt(system, own_name)
     messages = [{"role": "system", "content": system}]
     # Faces: same as rocky_voice (read only, nothing is learned here)
     book = faces.FaceBook() if faces.available() else None
