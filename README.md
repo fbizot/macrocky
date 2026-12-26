@@ -65,6 +65,7 @@
 | You want | On | Guide |
 |---|---|---|
 | Drive a 3D Rocky, make poses, gaits and emotes | Windows, macOS, Linux | Double-click `Simulator.bat` or `Simulator.command` in `sim/extended/`: [extended simulator](docs/guides/robot/08-extended-simulator.md#start-it) |
+| To talk to him: voice, hearing, camera, without the robot | Mac with Apple Silicon | [The brain on a Mac](brain-mac/README.md): one command installs everything, models included |
 
 ## Support the project
 

@@ -22,7 +22,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.13"
-      - run: python -m pip install -r sim/extended/requirements.txt -r sim/extended/requirements-physics.txt pytest websocket-client playwright
+      - run: python -m pip install -r sim/extended/requirements.txt -r sim/extended/requirements-physics.txt pytest websocket-client playwright requests psutil opencv-python scipy
       - name: Tests of the simulator
         run: python -m pytest -q -rs tests/test_sim_extended.py tests/test_sim_studio.py tests/test_sim_configurations.py tests/test_sim_emotes.py tests/test_sim_physics.py tests/test_sim_pages.py tests/test_sim_meshes.py
       - name: All the tests, brain included (without its sound and AI packages)
