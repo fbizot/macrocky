@@ -14,7 +14,9 @@ from memory import RockyMemory  # noqa: E402
 
 @pytest.mark.parametrize("text", [
     "Qu'est-ce que tu vois ?", "Regarde ça !", "Est-ce que je porte des lunettes ?", "De quelle couleur est mon pull ?",
-    "Combien de doigts je montre ?", "C'est quoi ça ?", "Où est mon chat ?", "Et ça ?", "Tu me reconnais ?",
+    "Combien de doigts je montre ?", "C'est quoi ça ?", "Où est mon chat ?", "Et ça ?", "Qu'est-ce que c'est ?", "C'est quoi ce truc ?",
+    "Est-ce que tu saurais me reconnaître ?", "C'est qui lui ?", "On va te présenter un doudou.",
+    "Au-dessus de la porte il y a une horloge.", "What is this?", "Tu me reconnais ?",
     "What do you see?", "What am I holding?", "How many fingers?"])
 def test_needs_the_camera(text):
     assert understand.wants_view(text)
@@ -23,6 +25,7 @@ def test_needs_the_camera(text):
 @pytest.mark.parametrize("text", [
     "Et toi, comment tu t'appelles ?", "Est-ce que je peux te donner un autre nom ?", "Bonjour Rocky, moi c'est Camille.",
     "Combien font sept plus cinq ?", "Raconte-moi d'où tu viens.", "Comment s'appelle mon chat ?", "On verra demain.",
+    "Donc toi, c'est quoi ton nouveau prénom ?", "C'est quoi une étoile ?", "What is a star?",
     "Tu veux qu'on te présente d'autres jouets ?", "What is your name?", "I see, thank you."])
 def test_does_not_need_the_camera(text):
     assert not understand.wants_view(text)
@@ -54,7 +57,7 @@ def test_name(mem):
     assert "Friend's name is Camila" in facts(mem) and "Friend's name is Camille" not in facts(mem)
 
 
-@pytest.mark.parametrize("text", ["Je m'appelle comment ?", "Moi c'est pareil.", "Comment je m'appelle ?",
+@pytest.mark.parametrize("text", ["Je m'appelle comment ?", "Moi c'est pareil.", "Moi c'est Bien.", "Comment je m'appelle ?",
                                   "Tu te souviens que mon chat s'appelle Pixel ?", "Tu t'appelles Rocky.",
                                   "Rappelle-moi dans dix minutes de sortir le gâteau."])
 def test_nothing_to_store(mem, text):

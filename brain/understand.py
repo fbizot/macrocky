@@ -18,20 +18,22 @@ French and English.
 import re
 
 import rocky_moves as moves
-from rocky_speak import asks_what_held
 
 _VIEW_RE = re.compile(
     r"\b(regarde[sz]?|regarder|vois|voir|voyez|observe[sz]?|montre|montrer|tiens|voil[àa]|aperçois|"
     r"cam[ée]ra|image|pouce|bravo|coucou|par là|là-bas|devant (toi|moi)|derrière (toi|moi)|autour de (toi|moi)|"
-    r"à côté de (toi|moi)|sur la table|dans la pièce|dans ma main|dans mes mains|je porte|porté?-je|lunettes|"
+    r"à côté de (toi|moi)|sur la table|dans la pièce|dans ma main|dans mes mains|je tiens|je porte|porté?-je|lunettes|"
     r"habillée?|vêtements?|couleur|combien de (doigts|personnes)|on est combien|je ressemble|mon visage|"
-    r"mes cheveux|ma barbe|reconnais|où (est|sont|suis)|qui est (là|avec|devant)|"
+    r"mes cheveux|ma barbe|reconnais|reconna[iî]tre|c'est qui|présenter?|au-dessus|en dessous|à (gauche|droite)|où (est|sont|suis)|qui est (là|avec|devant)|"
     r"et (ça|ca|là|celui-là|celle-là)(?= *[?.!]|$)|"
     r"look|see|watch this|show|camera|picture|thumbs|over there|in front of|behind (you|me)|around (you|me)|"
-    r"on the table|in the room|in my hands?|wearing|glasses|colou?r|how many (fingers|people)|my (face|hair|beard)|"
+    r"on the table|in the room|in my hands?|am i holding|wearing|glasses|colou?r|how many (fingers|people)|my (face|hair|beard)|"
     r"recogni[sz]e|where (is|are|am)|who is (here|there|with)|what about this)\b", re.IGNORECASE)
+# "What is it?" with nothing named: about what you show ("c'est quoi une étoile ?" is not)
+_WHAT_RE = re.compile(r"\b(c'est quoi|qu'est[- ]ce que c'est|what is|what's|what are)"
+                      r"( (que )?(ça|ca|ce|cet|cette|ces|this|that|these|those|it)\b|,? *(ça|ca|là)?[ ?.!]*$)", re.IGNORECASE)
 # "see" and "voir" that do not ask to look
-_NOT_VIEW_RE = re.compile(r"\b(tu vois ce que je veux dire|rien à voir|on verra|à voir avec|you see what i mean|"
+_NOT_VIEW_RE = re.compile(r"\b(tu veux qu.on te présente|tu vois ce que je veux dire|rien à voir|on verra|à voir avec|you see what i mean|"
                           r"i see|see you|let's see|nothing to see|look forward)\b", re.IGNORECASE)
 
 
@@ -42,8 +44,7 @@ def _clean(text):
 def wants_view(text):
     """The answer needs what the camera sees."""
     t = _NOT_VIEW_RE.sub(" ", _clean(text))
-    return bool(_VIEW_RE.search(t) or asks_what_held(t) or moves.wants_teach(t) or moves.wants_inspect(t)
-                or moves.wants_whole_view(t) or moves.wants_point(t))
+    return bool(_VIEW_RE.search(t) or _WHAT_RE.search(t) or moves.wants_teach(t) or moves.wants_whole_view(t) or moves.wants_point(t))
 
 
 _QUESTION_RE = re.compile(
@@ -57,7 +58,7 @@ def is_question(text):
 
 
 _NAME = r"([A-ZÀ-ÖØ-Þ][\wà-öø-ÿ'-]+)(?! *\?)\b"   # (Whisper writes names with a capital)
-_FRIEND_RE = re.compile(r"\b(?i:je m'appelle|moi,? c'est|mon prénom,? (?:c'est|est)|mon nom,? (?:c'est|est)|"
+_FRIEND_RE = re.compile(r"\b(?i:je m'appelle|moi,? c'est|c'est moi,?|mon prénom,? (?:c'est|est)|mon nom,? (?:c'est|est)|"
                         r"my name is|my name's|call me|appelle-moi) " + _NAME)
 _ROCKY_RE = re.compile(r"\b(?i:t'appeler|tu t'appelles(?: maintenant)?|ton (?:nouveau )?(?:nom|prénom),? (?:c'est|est|sera)|"
                        r"your (?:new )?name is(?: now)?|call you) " + _NAME)
@@ -66,13 +67,14 @@ _KEEP_RE = re.compile(r"\b(?:retiens|retenir|souviens-toi|souviens toi|te souven
                       r"(?:que |qu'|that |de |to )?(.{4,})", re.IGNORECASE)
 _POLITE_RE = re.compile(r"\b(tu (peux|pourrais|veux bien)|(peux|pourrais|veux)-tu|(can|could|will) you)\b", re.IGNORECASE)
 _FIX_RE = re.compile(r"^(?:mais )?(non|pas|no|not)\b|\bpas\b.*\bmais\b|\b(corrige|en fait|actually)\b", re.IGNORECASE)
+_NOT_NAMES = ("rocky", "moi", "toi", "bien", "bon", "ok", "oui", "non", "pareil", "super", "bravo", "merci")
 FRIEND_FACT = "Friend's name is "
 
 
 def friend_name(text):
     """The name you give yourself, or None."""
     m = _FRIEND_RE.search(_clean(text))
-    return m.group(1) if m and m.group(1).lower() not in ("rocky", "moi", "toi") else None
+    return m.group(1) if m and m.group(1).lower() not in _NOT_NAMES else None
 
 
 def store(mem, text):
