@@ -444,7 +444,7 @@ function onState(s) {
   $('b-estop').firstChild.textContent = t(s.armed ? 'estop' : 'arm');
   $('b-high').classList.toggle('on', s.high_step);
   document.querySelectorAll('[data-gait]').forEach(b => b.classList.toggle('on', b.dataset.gait === s.gait));
-  $('play').disabled = !!s.emote; $('play').textContent = t(s.emote ? 'playing' : 'play');
+  $('play').disabled = !!s.emote; $('play').title = t(s.emote ? 'playing' : 'play'); $('play').setAttribute('aria-label', $('play').title);
   if (seen) for (const n of ['shutdown', 'emote_refused', 'emote_broken']) if ((s.notices[n] || 0) > (seen[n] || 0)) toast(t(n));
   seen = { ...s.notices };
 }
