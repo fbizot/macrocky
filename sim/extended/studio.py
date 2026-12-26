@@ -16,11 +16,12 @@ from math import cos, isfinite, radians, sin
 import numpy as np
 
 import config
-from control_modes import gait_radial_amplitude, gait_rot_max_cap, gait_step_height_cap, gait_step_max_cap
+from control_modes import gait_radial_amplitude
 from fk import neutral_wire_angles
 from gait import compute_all_foot_positions_velocity
 from ik import solve_leg
 
+from . import tuning
 from .world import LABELS, legs_state
 
 JOINTS = ("coxa", "femur", "tibia")
@@ -42,15 +43,12 @@ def meta():
         "neutral": {"angles": [round(a, 2) for a in neutral_wire_angles(NEUTRAL_HEIGHT)],
                     "height": round(NEUTRAL_HEIGHT, 2)},
         "gait_names": list(config.GAIT_FREQUENCIES),
-        "gaits": {g: {"step_max": gait_step_max_cap(g), "lift_max": gait_step_height_cap(g),
-                      "turn_max": gait_rot_max_cap(g)} for g in config.GAIT_FREQUENCIES},
-        "step": config.STEP_LENGTH_DEFAULT,
     }
 
 
 # ------------------------------------------------------------ checks
 
-def _number(value, lo, hi, what):
+def number(value, lo, hi, what):
     if isinstance(value, bool) or not isinstance(value, (int, float)) or not isfinite(value):
         raise ValueError(f"{what}: a number is expected")
     return max(lo, min(hi, float(value)))
@@ -59,11 +57,11 @@ def _number(value, lo, hi, what):
 def _angles(values):
     if not isinstance(values, list) or len(values) != 18:
         raise ValueError("18 angles are expected")
-    return [_number(v, -ANGLE_MAX, ANGLE_MAX, "angle") for v in values]
+    return [number(v, -ANGLE_MAX, ANGLE_MAX, "angle") for v in values]
 
 
 def _height(value):
-    return _number(value, *HEIGHT_RANGE, "height")
+    return number(value, *HEIGHT_RANGE, "height")
 
 
 # ------------------------------------------------------------ one pose
@@ -129,6 +127,17 @@ def _solve(leg, foot, height):
     return [r["coxa_deg"], r["femur_deg"], r["tibia_deg"]], r["valid"] and not r["clamped"]
 
 
+def stance(feet, height):
+    """The six feet on the ground at these places [x, y]."""
+    angles, short = [], []
+    for leg, (x, y) in enumerate(feet):
+        found, ok = _solve(leg, (x, y, 0.0), height)
+        angles += found
+        if not ok:
+            short.append(leg)
+    return describe(angles, height, short)
+
+
 def pose(d):
     """One pose, changed by at most one of:
         foot    {"leg": 0..5, "to": [x, y, z]}: this foot goes there;
@@ -140,7 +149,7 @@ def pose(d):
         leg, to = foot.get("leg"), foot.get("to")
         if leg not in range(6) or not isinstance(to, list) or len(to) != 3:
             raise ValueError("foot: a leg (0 to 5) and 3 numbers are expected")
-        found, ok = _solve(leg, [_number(v, -1000, 1000, "foot") for v in to], height)
+        found, ok = _solve(leg, [number(v, -1000, 1000, "foot") for v in to], height)
         angles[leg * 3:leg * 3 + 3] = found
         short = [] if ok else [leg]
     elif d.get("lift_to") is not None:
@@ -166,7 +175,8 @@ def poses(d):
 # ------------------------------------------------------------ a gait
 
 def gait(d):
-    """One full cycle, with the robot's own foot trajectories.
+    """One full cycle, with the robot's own foot trajectories, around the feet
+    of a standing pose: feet, six [x, y], and height.
 
     step: mm travelled by a foot on the ground; direction: 0 = forward, 90 = right;
     turn: degrees the body turns meanwhile, positive = right; lift: mm. The robot's
@@ -174,20 +184,25 @@ def gait(d):
     name = d.get("name")
     if name not in config.GAIT_FREQUENCIES:
         raise ValueError("unknown gait")
-    step = _number(d.get("step"), 0, 400, "step")
-    direction = radians(_number(d.get("direction"), -360, 360, "direction"))
-    turn = radians(_number(d.get("turn"), -90, 90, "turn"))
-    lift, height = _number(d.get("lift"), 0, 200, "lift"), _height(d.get("height"))
-    n = round(_number(d.get("frames"), 10, 240, "frames"))
+    step = number(d.get("step"), 0, 400, "step")
+    direction = radians(number(d.get("direction"), -360, 360, "direction"))
+    turn = radians(number(d.get("turn"), -90, 90, "turn"))
+    lift, height = number(d.get("lift"), 0, 200, "lift"), _height(d.get("height"))
+    feet = d.get("feet")
+    if not isinstance(feet, list) or len(feet) != 6 or not all(isinstance(f, list) and len(f) == 2 for f in feet):
+        raise ValueError("six feet are expected")
+    feet = [[number(v, -1000, 1000, "foot") for v in f] for f in feet]
+    n = round(number(d.get("frames"), 10, 240, "frames"))
     freq = config.GAIT_FREQUENCIES[name]
     per_s = freq / (1.0 - config.GAIT_SWING_RATIOS[name])        # 1 / time a foot stays on the ground
     frames = []
-    for k in range(n):
-        feet = compute_all_foot_positions_velocity(
+    with tuning.preview(feet):
+        path = [compute_all_foot_positions_velocity(
             name, k / n, step * per_s * cos(direction), -step * per_s * sin(direction), turn * per_s, lift,
-            body_height=height, freq=freq, radial_amplitude=gait_radial_amplitude(name))
+            body_height=height, freq=freq, radial_amplitude=gait_radial_amplitude(name)) for k in range(n)]
+    for targets in path:
         angles, short = [], []
-        for leg, f in enumerate(feet):
+        for leg, f in enumerate(targets):
             found, ok = _solve(leg, (f[0], f[2], f[1]), height)
             angles += found
             if not ok:

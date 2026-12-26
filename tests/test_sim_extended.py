@@ -26,6 +26,7 @@ import config  # noqa: E402
 import robot_state  # noqa: E402
 import startup  # noqa: E402
 import tof  # noqa: E402
+from extended import configurations  # noqa: E402
 from extended.esp32 import SENTINEL_DEG, VirtualEsp32  # noqa: E402
 from extended.robot import Simulator  # noqa: E402
 
@@ -37,6 +38,7 @@ def sim(monkeypatch, tmp_path):
     monkeypatch.setattr(robot_state, "STATE_PATH", str(tmp_path / "state.json"))
     monkeypatch.setattr(button_activity, "BUTTON_ACTIVITY_PATH", str(tmp_path / "button.json"))
     monkeypatch.setattr(tof, "_singleton", None)
+    monkeypatch.setattr(configurations, "PATH", str(tmp_path / "configurations.json"))
     return Simulator(os.path.join(ROOT, "robot"), sound=False)
 
 

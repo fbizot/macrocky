@@ -14,21 +14,31 @@ import { bend, buildRobot, light, mat, mesh } from '/sim/web/rocky.js';
 const TEXT = {
   en: { title: 'Leg and gait studio', back: '← Back to the simulation', language: 'Language', speaks: 'Rocky will speak English the next time the Brain starts.', unsaved: 'Language not saved for Rocky: ',
     balance: 'Balance', balance_help: 'How far his center of mass is from the edge of the area between his feet on the ground. At 0 he tips over.', tips: 'tips over', see_support: 'Support area', see_paths: 'Path of the feet', see_stair: 'Stair step (reference)', stair_h: 'Height', stair_d: 'Distance',
+    config: 'Configuration', default: 'Default', locked: '🔒 Default', used: name => `${name} · used by Rocky`, note_used: 'This is what Rocky uses in the simulation.', note_locked: 'The original settings: they cannot be changed. “Save as” makes your own.', note_changed: 'Changes not saved.',
+    use: 'Use it', use_help: 'In the simulation, Rocky will stand and walk like this', save: 'Save', save_as: 'Save as…', revert: 'Drop the changes', revert_default: 'Back to the default settings', rename: 'Rename', delete: 'Delete', delete_sure: 'Really delete?', ok: 'OK', cancel: 'Cancel', config_name_is: 'Name of the configuration', copy_of: 'My configuration',
+    saved: name => `“${name}” saved.`, saved_later: name => `“${name}” saved. Rocky is moving: click “Use it” once he stands still.`, using: name => `In the simulation, Rocky now uses “${name}”.`, deleted: name => `“${name}” deleted.`, save_first: 'Save your changes first: Rocky uses what is saved.', lifted: 'Put the six feet on the ground before saving: this is the pose he stands in.',
+    config_name: 'A name of 1 to 40 characters is needed.', config_exists: 'This name is already taken.', config_gone: 'This configuration no longer exists.', config_locked: 'The default configuration cannot be changed.', config_reach: 'Not saved: in this pose, a foot does not reach the ground.', config_balance: 'Not saved: he would tip over in this pose.', config_busy: 'Rocky is moving in the simulation: try again once he stands still.', config_many: 'There are already 100 configurations.',
+    first: 'Rocky starts with this gait', shown: 'Shown here', m_walk: 'Walk', m_left: 'Turn left', m_right: 'Turn right', m_both: 'Walk while turning', shown_help: 'Only for the display, not part of the configuration.',
     tab_pose: 'Legs', tab_gait: 'Gait', pose_help: 'Click a leg, then pull the arrows at its foot. Click the body to raise or lower it.',
     L1: 'Front left', L2: 'Middle left', L3: 'Rear left', R1: 'Front right', R2: 'Middle right', R3: 'Rear right', coxa: 'Hip', femur: 'Thigh', tibia: 'Shin', limits_help: 'Degrees sent to the servos. Green: what they can do.',
     foot: 'Position of the foot (mm)', front: 'Front', left: 'Left', up: 'Up', height: 'Height', ground: 'Put on the ground', ground_help: 'Lowers or raises him until his lowest foot touches the ground', rest: 'Walking pose', rest_help: 'The pose he stands and walks in', neutral: 'Right angles', neutral_help: 'Thighs flat, shins vertical', undo: 'Undo',
     unreachable: 'out of reach: ', beyond: 'beyond the servo limits: ', below: 'below the ground: ',
-    gait: 'Gait', tripod: 'Tripod', wave: 'Wave', ripple: 'Ripple', metachronal: 'Metachronal', tetrapod: 'Tetrapod', step: 'Step', direction: 'Direction', turn: 'Turn', lift: 'Lift', frames: 'Frames', gait_help: 'On the ground, pull the arrow to choose the step and its direction. Green: what he allows himself when walking.',
+    gait: 'Gait', tripod: 'Tripod', wave: 'Wave', ripple: 'Ripple', metachronal: 'Metachronal', tetrapod: 'Tetrapod', step: 'Step', direction: 'Direction', turn: 'Turn (°)', lift: 'Lift', frames: 'Frames', gait_help: 'His longest step and turn with the stick pushed all the way, and how high his feet rise. The arrow on the ground can be pulled. Green: up to the original setting.',
     bad_frames: (n, all, legs) => `${n} of ${all} frames out of reach: ${legs}`, weakest: mm => `All within reach. Weakest balance: ${mm}\u00a0mm.`, falls: 'All within reach, but he tips over at some point.',
     angles: 'Copy or paste angles', angles_help: '18 values per line, one line per pose: L1, L2, L3, R1, R2, R3, each with hip, thigh, shin.', copy: 'Copy', apply: 'Apply', copied: 'Angles copied.', not_copied: 'The browser refused to copy: select the text and copy it.', wrong_line: (line, n) => `Line ${line}: 18 numbers are expected, there are ${n}.`, nothing: 'Paste at least one line of 18 angles.', too_many: n => `At most ${n} poses.`,
     previous: 'Previous frame (←)', play: 'Play or pause (Space)', next: 'Next frame (→)', speed: 'Speed', lost: 'The simulator is not answering. Is it still running in the terminal?' },
   fr: { title: 'Studio pattes et allures', back: '← Retour à la simulation', language: 'Langue', speaks: 'Rocky parlera français au prochain démarrage du Brain.', unsaved: 'Langue non enregistrée pour Rocky : ',
     balance: 'Équilibre', balance_help: 'Distance entre son centre de gravité et le bord de la zone formée par les pieds au sol. À 0, il bascule.', tips: 'il bascule', see_support: 'Zone d’appui', see_paths: 'Trajectoire des pieds', see_stair: 'Marche d’escalier (repère)', stair_h: 'Hauteur', stair_d: 'Distance',
+    config: 'Configuration', default: 'Par défaut', locked: '🔒 Par défaut', used: name => `${name} · utilisée par Rocky`, note_used: 'C’est celle que Rocky utilise dans la simulation.', note_locked: 'Les réglages d’origine : ils ne changent pas. « Enregistrer sous » crée la tienne.', note_changed: 'Modifications non enregistrées.',
+    use: 'Utiliser', use_help: 'Dans la simulation, Rocky se tiendra et marchera comme ça', save: 'Enregistrer', save_as: 'Enregistrer sous…', revert: 'Annuler les modifications', revert_default: 'Revenir aux réglages par défaut', rename: 'Renommer', delete: 'Supprimer', delete_sure: 'Vraiment supprimer ?', ok: 'OK', cancel: 'Annuler', config_name_is: 'Nom de la configuration', copy_of: 'Ma configuration',
+    saved: name => `« ${name} » enregistrée.`, saved_later: name => `« ${name} » enregistrée. Rocky bouge : clique sur « Utiliser » quand il sera immobile.`, using: name => `Dans la simulation, Rocky utilise maintenant « ${name} ».`, deleted: name => `« ${name} » supprimée.`, save_first: 'Enregistre d’abord tes modifications : Rocky utilise ce qui est enregistré.', lifted: 'Pose les six pieds au sol avant d’enregistrer : c’est la pose dans laquelle il se tient.',
+    config_name: 'Il faut un nom de 1 à 40 caractères.', config_exists: 'Ce nom est déjà pris.', config_gone: 'Cette configuration n’existe plus.', config_locked: 'La configuration par défaut ne se modifie pas.', config_reach: 'Pas enregistré : dans cette pose, un pied n’atteint pas le sol.', config_balance: 'Pas enregistré : il basculerait dans cette pose.', config_busy: 'Rocky bouge dans la simulation : réessaie quand il sera immobile.', config_many: 'Il y a déjà 100 configurations.',
+    first: 'Rocky démarre avec cette allure', shown: 'Mouvement montré', m_walk: 'Marcher', m_left: 'Tourner à gauche', m_right: 'Tourner à droite', m_both: 'Marcher en tournant', shown_help: 'Pour l’affichage seulement, hors de la configuration.',
     tab_pose: 'Pattes', tab_gait: 'Allure', pose_help: 'Clique sur une patte, puis tire les flèches de son pied. Clique sur le corps pour le monter ou le descendre.',
     L1: 'Avant gauche', L2: 'Milieu gauche', L3: 'Arrière gauche', R1: 'Avant droite', R2: 'Milieu droite', R3: 'Arrière droite', coxa: 'Hanche', femur: 'Cuisse', tibia: 'Tibia', limits_help: 'Degrés envoyés aux servos. En vert : ce qu’ils peuvent faire.',
     foot: 'Position du pied (mm)', front: 'Avant', left: 'Gauche', up: 'Haut', height: 'Hauteur', ground: 'Poser au sol', ground_help: 'Le descend ou le monte jusqu’à ce que son pied le plus bas touche le sol', rest: 'Pose de marche', rest_help: 'La pose dans laquelle il se tient et marche', neutral: 'Angles droits', neutral_help: 'Cuisses à plat, tibias verticaux', undo: 'Annuler',
     unreachable: 'hors de portée : ', beyond: 'au-delà des limites des servos : ', below: 'sous le sol : ',
-    gait: 'Allure', tripod: 'Tripode', wave: 'Vague', ripple: 'Ondulation', metachronal: 'Métachronale', tetrapod: 'Tétrapode', step: 'Pas', direction: 'Direction', turn: 'Rotation', lift: 'Levée', frames: 'Images', gait_help: 'Au sol, tire la flèche pour choisir le pas et sa direction. En vert : ce qu’il s’autorise en marchant.',
+    gait: 'Allure', tripod: 'Tripode', wave: 'Vague', ripple: 'Ondulation', metachronal: 'Métachronale', tetrapod: 'Tétrapode', step: 'Pas', direction: 'Direction', turn: 'Rotation (°)', lift: 'Levée', frames: 'Images', gait_help: 'Son plus grand pas et sa plus grande rotation, manette à fond, et la hauteur de ses pieds. La flèche au sol se tire aussi. En vert : jusqu’au réglage d’origine.',
     bad_frames: (n, all, legs) => `${n} images sur ${all} hors de portée : ${legs}`, weakest: mm => `Tout est à portée. Équilibre le plus faible : ${mm}\u00a0mm.`, falls: 'Tout est à portée, mais il bascule à un moment.',
     angles: 'Copier ou coller des angles', angles_help: '18 valeurs par ligne, une ligne par pose : L1, L2, L3, R1, R2, R3, avec hanche, cuisse, tibia.', copy: 'Copier', apply: 'Appliquer', copied: 'Angles copiés.', not_copied: 'Le navigateur a refusé la copie : sélectionne le texte et copie-le.', wrong_line: (line, n) => `Ligne ${line} : il faut 18 nombres, il y en a ${n}.`, nothing: 'Colle au moins une ligne de 18 angles.', too_many: n => `${n} poses au plus.`,
     previous: 'Image précédente (←)', play: 'Lire ou mettre en pause (Espace)', next: 'Image suivante (→)', speed: 'Vitesse', lost: 'Le simulateur ne répond plus. Tourne-t-il encore dans le terminal ?' },
@@ -45,7 +55,7 @@ async function compute(what, data) {
   if (!r.ok) throw new Error(answer.error);
   return answer;
 }
-const [info, meta] = await Promise.all([getJson('/sim/scene'), getJson('/sim/studio/meta')]);
+const [info, meta, first] = await Promise.all(['/sim/scene', '/sim/studio/meta', '/sim/configurations'].map(getJson));
 
 // ------------------------------------------------------------------ scene
 const scene = new THREE.Scene();
@@ -100,8 +110,23 @@ pull.setSize(0.75); pull.attach(handle); scene.add(pull.getHelper());
 let mode = 'pose', picked = 0;      // picked: leg 0 to 5, or 'body'
 let film = null, at = 0, playing = false, last = 0;     // film: { frames, cycle_s }
 const history = [];
-const walk = { step: meta.step, direction: 0, turn: 0, lift: 0, height: meta.rest.height, frames: 60 };
+const shown = { direction: 0, frames: 60 };             // of the gait displayed, not part of the configuration
 const only = ({ angles, height }) => ({ angles, height });
+
+// Configurations. drafts: what is on the screen for each one looked at, saved or not.
+// A draft: { pose: as studio.py describes it, gait, gaits }. '' = default.
+let configs = first, config = first.active || '', stand;       // stand: pose of the "Legs" tab
+const drafts = {};
+const known = name => name ? configs.list.find(c => c.name === name) : configs.default;
+const draft = () => drafts[config] ||= { pose: null, gait: known(config).gait, gaits: structuredClone(known(config).gaits) };
+const footprint = pose => pose.feet.map(f => [f[0], f[1]]);
+function changed(name) {
+  const d = drafts[name], c = known(name);
+  if (!d || !c) return false;
+  if (d.gait !== c.gait || Object.entries(d.gaits).some(([g, v]) => ['step', 'lift', 'turn'].some(k => Math.abs(v[k] - c.gaits[g][k]) > 0.01))) return true;
+  const p = d.pose;
+  return !!p && (Math.abs(p.height - c.height) > 0.3 || p.feet.some((f, i) => f[2] > 1 || Math.hypot(f[0] - c.feet[i][0], f[1] - c.feet[i][1]) > 0.3));
+}
 
 function remember() {
   if (film) { film = null; playing = false; refreshPlayer(); }
@@ -122,7 +147,7 @@ async function ask(what, data, use) {
   q.busy = false;
 }
 const change = make => ask('pose', make, show);
-function show(frame) { cur = frame; place(frame); refresh(); }
+function show(frame) { if (mode !== 'pose') { stand = draft().pose = frame; return makeGait(); } cur = stand = draft().pose = frame; place(frame); refresh(); }
 
 // ------------------------------------------------------------------ drawing a pose
 function place(a, b = a, k = 0) {                       // k: from a to b
@@ -168,6 +193,7 @@ function refresh() {
   $('pose-note').textContent = note && note[0].toUpperCase() + note.slice(1) + '.'; $('pose-note').className = 'note bad';
   if (document.activeElement !== $('angles')) $('angles').value = 'S ' + cur.angles.map(a => a.toFixed(1)).join(' ');
   refreshPlayer();
+  if (!film) refreshConfig();
 }
 
 // ------------------------------------------------------------------ sliders
@@ -254,7 +280,7 @@ const ray = new THREE.Raycaster(), floor = new THREE.Plane(new THREE.Vector3(0, 
 function aim(e) { ray.setFromCamera(new THREE.Vector2(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2), camera); return ray; }
 const view = $('view');
 let pressed = null, steering = false;
-const overTip = e => mode === 'gait' && aim(e).intersectObject(tip).length > 0;
+const overTip = e => arrow.visible && aim(e).intersectObject(tip).length > 0;
 // Before the camera controls, which listen to the canvas itself
 document.addEventListener('pointerdown', e => {
   if (e.target !== view) return;
@@ -267,8 +293,8 @@ view.addEventListener('pointermove', e => {
     const p = aim(e).ray.intersectPlane(floor, new THREE.Vector3());
     if (!p) return;
     const step = Math.round((Math.hypot(p.x, p.y) - ARROW_FROM) / ARROW_SCALE / M / 5) * 5;
-    walk.step = Math.max(0, Math.min(200, step));
-    walk.direction = Math.round(-Math.atan2(p.y, p.x) * 180 / Math.PI / 5) * 5 || 0;
+    settings().step = Math.max(10, Math.min(200, step));
+    shown.direction = Math.round(-Math.atan2(p.y, p.x) * 180 / Math.PI / 5) * 5 || 0;
     makeGait();
   } else if (mode === 'gait' && !e.buttons) view.style.cursor = overTip(e) ? 'grab' : '';
 });
@@ -282,22 +308,26 @@ for (const type of ['pointerup', 'pointercancel']) view.addEventListener(type, e
 });
 
 // ------------------------------------------------------------------ gaits
-const walkRows = Object.fromEntries([['step', [0, 200], 5], ['direction', [-180, 180], 5], ['turn', [-45, 45], 1], ['lift', [0, 120], 1], ['height', [60, 220], 1], ['frames', [10, 240], 10]]
-  .map(([name, range, step]) => [name, row($('walk'), name, range, step, { input: v => { walk[name] = v; makeGait(); } })]));
+const WALK = [['step', [10, 200], 5], ['lift', [5, 120], 1], ['turn', [2, 45], 1]], SHOWN = [['direction', [-180, 180], 5], ['frames', [10, 240], 10]];
+const settings = () => draft().gaits[$('name').value];
+const walkRows = Object.fromEntries(WALK.map(([name, range, step]) => [name, row($('walk'), name, range, step, { input: v => { settings()[name] = v; makeGait(); } })]));
+const shownRows = Object.fromEntries(SHOWN.map(([name, range, step]) => [name, row($('shown'), name, range, step, { input: v => { shown[name] = v; makeGait(); } })]));
 for (const name of meta.gait_names) { const o = document.createElement('option'); o.value = name; o.dataset.t = name; o.textContent = t(name); $('name').append(o); }
-function allowGait() {
-  const g = meta.gaits[$('name').value];
-  walkRows.step.allow([0, g.step_max]); walkRows.turn.allow([-g.turn_max, g.turn_max]); walkRows.lift.allow([0, g.lift_max]);
-  walk.lift = g.lift_max;
-}
-$('name').onchange = e => { allowGait(); makeGait(); e.target.blur(); };
+$('name').onchange = $('motion').onchange = e => { makeGait(); e.target.blur(); };
+$('first').onchange = () => { draft().gait = $('name').value; makeGait(); };
 
 function makeGait() {
-  for (const [name, r] of Object.entries(walkRows)) r.set(walk[name]);
-  const length = Math.max(0.02, walk.step * M * ARROW_SCALE);
-  arrow.rotation.z = -walk.direction * Math.PI / 180;
-  shaft.scale.x = length; shaft.position.x = ARROW_FROM + length / 2 - 0.02; tip.position.x = ARROW_FROM + walk.step * M * ARROW_SCALE;
-  ask('gait', () => ({ name: $('name').value, ...walk }), r => { if (mode === 'gait') load(r); });
+  const name = $('name').value, original = configs.default.gaits[name], v = settings(), motion = $('motion').value;
+  for (const [key, r] of Object.entries(walkRows)) { r.allow([0, original[key]]); r.set(v[key]); }
+  for (const [key, r] of Object.entries(shownRows)) r.set(shown[key]);
+  $('first').checked = $('first').disabled = draft().gait === name;
+  const walks = motion === 'walk' || motion === 'both', length = v.step * M * ARROW_SCALE;
+  arrow.visible = mode === 'gait' && walks;
+  arrow.rotation.z = -shown.direction * Math.PI / 180;
+  shaft.scale.x = Math.max(0.001, length - 0.02); shaft.position.x = ARROW_FROM + shaft.scale.x / 2; tip.position.x = ARROW_FROM + length;
+  refreshConfig();
+  ask('gait', () => ({ name, ...shown, lift: v.lift, step: walks ? v.step : 0, turn: motion === 'walk' ? 0 : motion === 'left' ? -v.turn : v.turn, feet: footprint(stand), height: stand.height }),
+    r => { if (mode === 'gait') load(r); });
 }
 const trouble = f => f.short.length > 0 || f.over.length > 0;
 function load(r) {
@@ -388,10 +418,10 @@ function setMode(m) {
   mode = m;
   $('pose').hidden = m !== 'pose'; $('gait').hidden = $('paths-row').hidden = m !== 'gait';
   for (const x of ['pose', 'gait']) $(`tab-${x}`).classList.toggle('on', x === m);
-  arrow.visible = m === 'gait';
+  arrow.visible = false;
   pull.enabled = pull.getHelper().visible = m === 'pose';
   view.style.cursor = '';
-  if (m === 'pose') { film = null; playing = false; drawPaths(); if (cur) { place(cur); refresh(); } }      // the frame displayed becomes the pose
+  if (m === 'pose') { film = null; playing = false; drawPaths(); if (stand) { cur = stand; place(cur); refresh(); } }
   else { film = null; at = 0; makeGait(); }
 }
 $('tab-pose').onclick = () => setMode('pose');
@@ -421,10 +451,90 @@ function draw(now) {
   renderer.render(scene, camera);
 }
 
+// ------------------------------------------------------------------ configurations
+const label = name => name || t('default');
+function refreshConfig() {
+  const names = ['', ...configs.list.map(c => c.name)], active = configs.active || '';
+  const texts = names.map(n => { const text = (n || t('locked')) + (changed(n) ? ' *' : ''); return n === active ? t('used')(text) : text; });
+  if (texts.join('\n') !== [...$('config').options].map(o => o.textContent).join('\n')) $('config').replaceChildren(...names.map((n, i) => new Option(texts[i], n)));
+  $('config').value = config;
+  const dirty = changed(config);
+  $('config-note').textContent = dirty ? t('note_changed') : config === active ? t('note_used') : config ? '' : t('note_locked');
+  $('config-note').className = `note ${dirty ? 'warm' : 'hint'}`;
+  $('use').hidden = config === active && !dirty;
+  $('save').hidden = !config || !dirty; $('revert').hidden = !dirty;
+  $('revert').textContent = t(config ? 'revert' : 'revert_default');
+  $('rename').hidden = $('delete').hidden = !config;
+  if (!deleting) $('delete').textContent = t('delete');
+}
+let deleting = null, naming = null;
+function open(name) {                                   // on the screen
+  config = name; naming = null; $('naming').hidden = true; $('config-buttons').hidden = false; clearTimeout(deleting); deleting = null;
+  const d = draft(), c = known(name);
+  history.length = 0; $('undo').disabled = true; film = null; playing = false;
+  if (mode === 'gait') $('name').value = d.gait;
+  change(() => only(d.pose || c));
+  refreshConfig();
+}
+$('config').onchange = e => { e.target.blur(); open(e.target.value); };
+$('revert').onclick = () => { delete drafts[config]; open(config); };
+
+async function order(data) {                            // null: refused, and said why
+  try {
+    const r = await fetch('/sim/configurations', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) }), answer = await r.json();
+    if (!r.ok) { toast(answer.refused ? t(answer.refused) : answer.error); return null; }
+    configs = answer;
+    return answer;
+  } catch (e) { toast(t('lost')); return null; }
+}
+const grounded = () => stand && stand.feet.every(f => Math.abs(f[2]) < 4);
+async function save(name, fresh) {
+  if (!grounded()) { toast(t('lifted')); return false; }
+  const d = draft(), answer = await order({ op: 'save', name, new: fresh, configuration: { feet: footprint(stand), height: stand.height, gait: d.gait, gaits: d.gaits } });
+  if (!answer) return false;
+  delete drafts[config]; delete drafts[name]; open(name);
+  toast(t(answer.applied ? 'saved' : 'saved_later')(name));
+  return true;
+}
+$('save').onclick = () => save(config, false);
+function askName(what, value) {
+  naming = what; $('naming').hidden = false; $('config-buttons').hidden = true;
+  $('config-name').value = value; $('config-name').focus(); $('config-name').select();
+}
+$('save-as').onclick = () => { if (!grounded()) return toast(t('lifted')); askName('save', config || t('copy_of')); };
+$('rename').onclick = () => askName('rename', config);
+const stopNaming = () => { $('naming').hidden = true; $('config-buttons').hidden = false; };
+$('naming-stop').onclick = stopNaming;
+$('config-name').onkeydown = e => { if (e.key === 'Escape') stopNaming(); };
+$('naming').onsubmit = async e => {
+  e.preventDefault();
+  const name = $('config-name').value.trim().replace(/\s+/g, ' ').normalize('NFC');
+  if (naming === 'save') return void await save(name, true);
+  if (name === config) return stopNaming();
+  if (await order({ op: 'rename', name: config, to: name })) { drafts[name] = drafts[config]; delete drafts[config]; config = name; stopNaming(); refreshConfig(); }
+};
+$('delete').onclick = async () => {
+  if (!deleting) { $('delete').textContent = t('delete_sure'); deleting = setTimeout(() => { deleting = null; refreshConfig(); }, 4000); return; }
+  clearTimeout(deleting); deleting = null;
+  const name = config;
+  if (await order({ op: 'delete', name })) { delete drafts[name]; open(''); toast(t('deleted')(name)); } else refreshConfig();
+};
+$('use').onclick = async () => {
+  if (changed(config)) return toast(t('save_first'));
+  $('use').disabled = true;
+  if (await order({ op: 'use', name: config || null })) toast(t('using')(label(config)));
+  $('use').disabled = false; refreshConfig();
+};
+addEventListener('focus', async () => {                 // chosen on the simulation page, or changed in another tab
+  try { configs = await getJson('/sim/configurations'); } catch (e) { return; }
+  if (!known(config)) open(''); else refreshConfig();
+});
+addEventListener('beforeunload', e => { if (Object.keys(drafts).some(changed)) e.preventDefault(); });
+
 moveStair();
-allowGait();
+$('name').value = draft().gait;
 $('undo').disabled = true;
 pick(0);
 $('tab-pose').classList.add('on'); $('paths-row').hidden = true;
-change(() => meta.rest);
+open(config);
 requestAnimationFrame(draw);

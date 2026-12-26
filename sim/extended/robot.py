@@ -28,7 +28,7 @@ from robot_state import write_state
 from serial_driver import DIR, ORDER, SerialServoDriver, to_servo
 from startup import sit_pose
 
-from . import settings, studio
+from . import configurations, settings, studio, tuning
 from .camera import Camera
 from .esp32 import FIRMWARE_DT, VirtualEsp32
 from .screen import Eye
@@ -217,6 +217,20 @@ class VirtualServer(robot_server.HexapodServer):
             except ValueError as e:
                 return jsonify({"error": str(e)}), 400
 
+        @app.route("/sim/configurations", methods=["GET", "POST"])
+        def sim_configurations():
+            if request.method == "GET":
+                return jsonify(configurations.listing())
+            data = request.get_json(silent=True)
+            try:
+                return jsonify(sim.change_configuration(data if isinstance(data, dict) else {}))
+            except configurations.Refused as e:
+                return jsonify({"refused": str(e)}), 400
+            except ValueError as e:
+                return jsonify({"error": str(e)}), 400
+            except OSError as e:
+                return jsonify({"error": str(e)}), 500
+
         @self.sock.route("/sim/ws")
         def sim_ws(ws):
             sim.page(ws)
@@ -248,6 +262,9 @@ class Simulator:
         self.notices = {}
         self.emote = None                      # name of the emote started from the page, while it plays
         self.late_ms = 0.0
+        chosen = configurations.load()
+        self.configuration = chosen["active"]  # name, None = default
+        tuning.apply(self.robot, chosen["list"].get(self.configuration))
 
     # ------------------------------------------------------------ running
 
@@ -314,6 +331,14 @@ class Simulator:
                 self.emote = None
         threading.Thread(target=run, daemon=True).start()
 
+    # ------------------------------------------------------------ leg and gait configurations
+
+    def change_configuration(self, d):
+        """See configurations.change()."""
+        answer = configurations.change(d, lambda c: not self.emote and tuning.apply(self.robot, c))
+        self.configuration = answer["active"]
+        return answer
+
     # ------------------------------------------------------------ 3D page
 
     def state(self, page):
@@ -323,7 +348,7 @@ class Simulator:
         s.update({
             "type": "state", "standing": r.standing, "walking": r.walking, "gait": r.gait, "mode": r.modes.mode,
             "armed": r.modes.armed, "busy": r._driver_busy.moving(), "brain": a.rocky_alive(), "autonomous": a.active,
-            "high_step": r.high_step_test, "emote": self.emote,
+            "high_step": r.high_step_test, "configuration": self.configuration, "emote": self.emote,
             "halt": a.halt_seq, "tof": self.world.tof_mm() if self.tof_fitted else None, "tof_fitted": self.tof_fitted,
             "obstacle": a.tof.status()["obstacle"], "speaker": self.speaker.connected,
             "voice": round(self.speaker.level, 2), "viewers": self.camera.clients, "frames": self.esp32.frames,

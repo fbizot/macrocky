@@ -11,9 +11,12 @@
 <style>
   h1 { font-size:15px; font-weight:650; } h2 { font-size:13px; font-weight:600; margin-bottom:6px; }
   section section { border-top:1px solid var(--line); padding-top:10px; margin-top:10px; }
-  #left { top:12px; left:12px; width:264px; display:grid; gap:8px; }
+  #left { top:12px; left:12px; width:290px; display:grid; gap:8px; max-height:calc(100vh - 24px); overflow-y:auto; }
   #right { top:12px; right:12px; width:320px; max-height:calc(100vh - 24px); overflow-y:auto; }
   #tabs { display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-bottom:10px; }
+  #left section > .check, #left section > .row { margin-top:6px; } #left section { margin-top:2px; }
+  #config, #motion { width:100%; max-width:none; } #config-name { width:100%; background:#2a2f38; color:var(--text); border:1px solid var(--line); border-radius:6px; padding:5px 8px; font:inherit; user-select:text; -webkit-user-select:text; }
+  #first-row { margin-top:10px; }
   .hint { color:var(--dim); font-size:12px; }
   label.check { display:flex; gap:8px; align-items:center; cursor:pointer; }
   input[type=checkbox] { accent-color:var(--accent); width:15px; height:15px; margin:0; }
@@ -51,11 +54,20 @@
   <a href="/sim" data-t="back"></a>
   <label class="row"><span data-t="language"></span>
     <select id="lang"><option value="fr">🇫🇷 Français</option><option value="en">🇬🇧 English</option></select></label>
+  <section>
+    <h2 data-t="config"></h2>
+    <select id="config"></select>
+    <p class="note" id="config-note" role="status"></p>
+    <form id="naming" hidden><input id="config-name" maxlength="40" autocomplete="off" data-title="config_name_is"><div class="group"><button class="main" data-t="ok"></button><button type="button" id="naming-stop" data-t="cancel"></button></div></form>
+    <div class="group" id="config-buttons"><button id="use" class="main" data-t="use" data-title="use_help"></button><button id="save" data-t="save"></button><button id="save-as" data-t="save_as"></button><button id="revert"></button><button id="rename" data-t="rename"></button><button id="delete"></button></div>
+  </section>
+  <section>
   <div class="row" data-title="balance_help"><span data-t="balance"></span><b id="balance"></b></div>
   <label class="check"><input type="checkbox" id="see-support" checked><span data-t="see_support"></span></label>
   <label class="check" id="paths-row"><input type="checkbox" id="see-paths" checked><span data-t="see_paths"></span></label>
   <label class="check"><input type="checkbox" id="see-stair"><span data-t="see_stair"></span></label>
   <div id="stair" hidden></div>
+  </section>
 </section>
 
 <section class="panel" id="right">
@@ -81,9 +93,16 @@
 
   <div id="gait" hidden>
     <label class="row"><span data-t="gait"></span><select id="name"></select></label>
+    <label class="check" id="first-row"><input type="checkbox" id="first"><span data-t="first"></span></label>
     <section>
       <div id="walk"></div>
       <p class="hint" data-t="gait_help"></p>
+    </section>
+    <section>
+      <h2 data-t="shown"></h2>
+      <select id="motion"><option value="walk" data-t="m_walk"></option><option value="left" data-t="m_left"></option><option value="right" data-t="m_right"></option><option value="both" data-t="m_both"></option></select>
+      <div id="shown"></div>
+      <p class="hint" data-t="shown_help"></p>
       <p class="note" id="gait-note" role="status"></p>
     </section>
   </div>

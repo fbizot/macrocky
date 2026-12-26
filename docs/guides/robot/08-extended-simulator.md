@@ -88,20 +88,32 @@ the brain with `--robot`. When the page says "Brain: ready", press K.
 ## Leg and gait studio
 
 Page <http://localhost:8000/sim/studio>, link in the status panel of `/sim`. Its
-Rocky is a separate model: the simulated robot does not move, and nothing is
-saved. All values are in mm and degrees.
+Rocky is a separate model: the simulated robot only changes when you click
+**Use it**. All values are in mm and degrees.
+
+**Configurations.** A configuration is the pose Rocky stands in (feet and body
+height), the settings of each gait and the gait he starts with. "Default" is
+`robot/config.py`: it cannot be changed. **Save as** makes your own, to change,
+rename or delete. **Use it**, or the list on `/sim`, gives one to the simulated
+robot, now and the next times. He must stand still or lie down; standing, he steps
+into the new pose. A pose that he cannot stand in is refused.
+
+They are kept in `sim/extended/configurations.json`, not committed. They only
+exist in the extended simulator: the real robot still uses `robot/config.py`. With
+one of yours, "High steps" starts off, because it would hide the lift you chose.
 
 **Legs.** Click a leg and pull the arrows at its foot, or use the sliders (the
 green part is what the servos can do) or the exact position. Click the body to
 raise or lower it: the feet stay where they are. A leg that cannot follow turns
 red. Ctrl+Z (Cmd+Z on a Mac) undoes.
 
-**Gait.** The five gaits, wave and ripple included. Pull the arrow on the ground
-to choose the step and its direction; the other settings are sliders, green up to
-what Rocky allows himself (`robot/config.py`). Dots show the path of the feet,
-one per frame, red where a leg cannot follow; the time line shows those frames in
-red too. Space plays or pauses, the left and right arrows go frame by frame. Back
-on "Legs", the frame displayed becomes the pose.
+**Gait.** The five gaits, wave and ripple included, walking around the feet of the
+"Legs" tab. For each one: the longest step and turn, with the stick pushed all the
+way, and the lift; green up to the original value. The arrow on the ground can be
+pulled too. "Shown here" picks what the model does, and is not saved. Dots show the
+path of the feet, one per frame, red where a leg cannot follow; the time line shows
+those frames in red too. Space plays or pauses, the left and right arrows go frame
+by frame.
 
 **Copy or paste angles.** The 18 angles of the pose displayed, in the format of
 the serial line (`S ...`). Paste one line to get a pose, several to play them.
@@ -153,4 +165,4 @@ The webcam only works on `localhost`: a browser rule.
   to accept incoming connections when macOS asks.
 - **The page is black or slow**: it needs WebGL 2 (hardware acceleration on).
 
-Tests: `python -m pytest tests/test_sim_extended.py tests/test_sim_studio.py`.
+Tests: `python -m pytest tests/test_sim_extended.py tests/test_sim_studio.py tests/test_sim_configurations.py`.

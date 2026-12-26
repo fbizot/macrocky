@@ -13,9 +13,10 @@ SIM = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 
 sys.path.append(SIM)      # after robot/: both have a server.py
 
 import config  # noqa: E402
-from extended import studio  # noqa: E402
+from extended import studio, tuning  # noqa: E402
 
 REST = studio.meta()["rest"]
+FEET = tuning.DEFAULT["feet"]
 
 
 @pytest.fixture(scope="module")
@@ -31,7 +32,7 @@ def test_same_limits_and_starting_poses_as_the_original(original):
     assert ours["limits"] == [tuple(theirs["limits_wire"][k]) for k in theirs["servo_keys"]]
     assert ours["rest"]["angles"] == pytest.approx(theirs["rest_wire"], abs=0.01)
     assert ours["neutral"]["height"] == pytest.approx(theirs["neutral_body_height"], abs=0.01)
-    assert list(ours["gaits"]) == ours["gait_names"] == list(theirs["gaits"])
+    assert ours["gait_names"] == list(theirs["gaits"])
 
 
 def test_same_feet_as_the_original(original):
@@ -46,16 +47,26 @@ def test_same_feet_as_the_original(original):
 def test_same_gait_as_the_original(original, monkeypatch, name, direction, turn):
     # The original leaves out the swing excursion that the robot adds on some gaits
     monkeypatch.setattr(studio, "gait_radial_amplitude", lambda gait: 0.0)
-    ours = studio.gait({"name": name, "step": 40, "direction": direction, "turn": turn, "lift": 35, "height": 130, "frames": 20})
+    ours = studio.gait({"name": name, "step": 40, "direction": direction, "turn": turn, "lift": 35, "height": 130, "feet": FEET, "frames": 20})
     theirs = original.gait_frames(name, 40, 35, direction, math.radians(turn) * config.REST_REACH / 40, 20, 130)
     for a, b in zip(ours["frames"], theirs["frames"], strict=True):
         assert a["angles"] == pytest.approx(b["angles"], abs=0.02)
 
 
 def test_out_of_reach_is_reported():
-    asked = {"name": "tripod", "direction": 0, "turn": 0, "height": 130, "frames": 40}
+    asked = {"name": "tripod", "direction": 0, "turn": 0, "height": 130, "feet": FEET, "frames": 40}
     assert not any(f["short"] for f in studio.gait({**asked, "step": 40, "lift": 35})["frames"])
     assert any(f["short"] for f in studio.gait({**asked, "step": 300, "lift": 150})["frames"])
+
+
+def test_gait_walks_around_the_feet_of_the_pose():
+    wide = [[x * 1.1, y * 1.1] for x, y in FEET]
+    asked = {"name": "tripod", "step": 40, "direction": 0, "turn": 0, "lift": 35, "height": 120, "frames": 20}
+    a, b = studio.gait({**asked, "feet": FEET})["frames"], studio.gait({**asked, "feet": wide})["frames"]
+    for leg in range(6):
+        middle = [sum(f["feet"][leg][1] for f in frames) / 20 for frames in (a, b)]
+        assert middle[1] - middle[0] == pytest.approx(wide[leg][1] - FEET[leg][1], abs=0.5)
+    assert tuning.rest_foot(0) == tuning._rest_foot(0)        # only for that call
 
 
 def test_foot_goes_where_it_is_pulled():
@@ -101,6 +112,7 @@ def test_balance():
     ("pose", {}), ("pose", {"angles": [0] * 17, "height": 130}), ("pose", {"angles": [0] * 17 + [float("nan")], "height": 130}),
     ("pose", {"angles": [0] * 18, "height": "high"}), ("pose", {**REST, "foot": {"leg": 6, "to": [0, 0, 0]}}), ("pose", {**REST, "foot": 3}),
     ("poses", {"frames": []}), ("poses", {"frames": [[0] * 18] * 601}), ("gait", {"name": "gallop"}), ("gait", {"name": "tripod"}),
+    ("gait", {"name": "tripod", "step": 40, "direction": 0, "turn": 0, "lift": 35, "height": 130, "feet": [[0, 0]], "frames": 20}),
 ])
 def test_wrong_requests_are_refused(call, data):
     with pytest.raises(ValueError):
