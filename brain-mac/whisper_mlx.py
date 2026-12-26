@@ -30,7 +30,8 @@ SURE_ENOUGH = -0.9
 def _heard(segment):
     """False for a segment Whisper made up."""
     score = segment.get("avg_logprob", 0.0)
-    kept = score >= SURE_ENOUGH and segment.get("compression_ratio", 0) <= LOOP_RATIO
+    # ("not <": the score is sometimes NaN on a sentence heard right)
+    kept = not score < SURE_ENOUGH and segment.get("compression_ratio", 0) <= LOOP_RATIO
     if not kept:
         print(f"[whisper] not sure, ignored ({score:.2f}): {segment['text'].strip()[:60]}")
     return kept

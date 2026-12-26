@@ -59,7 +59,8 @@ def test_mlx_whisper_single_thread(monkeypatch):
     def transcribe(audio, **kw):
         seen.append((threading.get_ident(), kw))
         return {"language": "fr", "segments": [{"text": " Rocky.", "start": 0.0, "end": 0.5,
-                                                 "words": [{"word": " Rocky.", "start": 0.0, "end": 0.5}]},
+                                                 "words": [{"word": " Rocky.", "start": 0.0, "end": 0.5}],
+                                                 "avg_logprob": float("nan")},
                                                 {"text": " Camille," * 9, "start": 1.0, "end": 2.0,
                                                  "compression_ratio": 5.1},
                                                 {"text": " And I'm going", "start": 2.0, "end": 3.0,
