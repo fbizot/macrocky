@@ -2482,11 +2482,12 @@ def main():
         return frame, (camera.jpeg_b64(frame) if frame is not None else None)
 
     summary = {"text": "", "job": None}   # rolling summary (see SUMMARY_*)
+    history_lock = threading.RLock()   # held during a reply: nobody else touches the messages
 
     def summarize_start():
         """End of reply, long history: summary of the oldest messages in the
-        background (applied at the start of the next reply, see
-        summarize_apply). Nothing if a summary is already running."""
+        background (applied as soon as it is ready, see summarize_ready, or
+        at the start of the next reply). Nothing if one is already running."""
         if len(messages) - 1 < SUMMARY_AFTER or summary["job"] is not None:
             return
         old = messages[1:len(messages) - SUMMARY_KEEP]
@@ -2521,9 +2522,30 @@ def main():
             print(f"[memory] conversation summary failed ({e})")
         finally:
             job["done"] = True
+            summarize_ready(job)
+
+    def summarize_ready(job):
+        """Summary finished: applied at once if nobody talks, and llama.cpp
+        reads the new history now. A summary changes the start of the prompt,
+        so everything is read again: at the start of a reply, that made you
+        wait 5 to 10 s (measured on an M1 Pro)."""
+        if not job["text"] or not history_lock.acquire(blocking=False):
+            return   # a reply is being made: the next one applies it
+        try:
+            if summary["job"] is not job or state["thinking"] or vc.SPEECH["active"]:
+                return
+            summarize_apply()
+            msgs = [dict(m) for m in messages] + [{"role": "user", "content": ""}]
+        finally:
+            history_lock.release()
+        if llama_server is not None and not args.no_prefill:
+            try:
+                llm.chat(args.model, msgs, {**options, "num_predict": 1}, extra, timeout=60)
+            except Exception:  # noqa: BLE001 -- only a head start
+                pass
 
     def summarize_apply():
-        """Start of reply: a ready summary replaces the old messages."""
+        """A ready summary replaces the old messages."""
         job = summary["job"]
         if job is None or not job["done"]:
             return
@@ -2564,6 +2586,10 @@ def main():
         moment("relance", "a neuf (L1 + Y) : conversation et souvenirs oublies")
 
     def reply(content, with_image, may_ask=False):
+        with history_lock:
+            return reply_now(content, with_image, may_ask)
+
+    def reply_now(content, with_image, may_ask):
         state["gesture"], state["looked"], state["reply_image"], state["emoted"] = None, False, None, None
         state["faces_seen"] = []
         state["reply_to"] = None if content.startswith("(") else content   # your words (see moves.wait_plausible)
@@ -2967,8 +2993,9 @@ def main():
                 print(f"[erreur] {error}")
             if stats["sentences"]:
                 # Keep a trace of what he said, so you can talk to him about it.
-                messages.append({"role": "user", "content": "(You are exploring the room on your own.)"})
-                messages.append({"role": "assistant", "content": " ".join(stats["sentences"])})
+                with history_lock:
+                    messages.append({"role": "user", "content": "(You are exploring the room on your own.)"})
+                    messages.append({"role": "assistant", "content": " ".join(stats["sentences"])})
                 trim_history(messages)
             finish_turn(initiative=True, spoke=bool(stats["sentences"]))
         elif kind in ("music", "react"):   # the music just stopped, or a noise startled him
