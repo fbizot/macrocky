@@ -19,7 +19,7 @@ It also runs on a Mac, to try it before buying anything. About 3 GB to download.
 On a Mac with Apple Silicon and [Homebrew](https://brew.sh), or on 64-bit Raspberry Pi OS:
 
 ```bash
-git clone https://github.com/fbizot/macrocky
+git clone -b full-test https://github.com/fbizot/macrocky
 cd macrocky/brain-mini
 ./install.sh                    # packages and models; add "en" for English
 ./Rocky_mini.command            # talk to him, without the robot
