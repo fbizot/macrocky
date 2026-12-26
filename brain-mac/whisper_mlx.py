@@ -21,6 +21,19 @@ MLX_WHISPER = {"tiny": "mlx-community/whisper-tiny-mlx", "base": "mlx-community/
 # Whisper fills with the names given as hints. Its own limit, but it keeps the
 # text of the last try.
 LOOP_RATIO = 2.4
+# Below this average log-probability, Whisper is guessing. Measured with turbo on
+# synthetic French (217 right sentences, the least sure at -0.80): none is lost,
+# 23 wrong ones out of 76 are, and every text invented on noise.
+SURE_ENOUGH = -0.9
+
+
+def _heard(segment):
+    """False for a segment Whisper made up."""
+    score = segment.get("avg_logprob", 0.0)
+    kept = score >= SURE_ENOUGH and segment.get("compression_ratio", 0) <= LOOP_RATIO
+    if not kept:
+        print(f"[whisper] not sure, ignored ({score:.2f}): {segment['text'].strip()[:60]}")
+    return kept
 
 
 def _folder(repo):
@@ -67,11 +80,11 @@ class MlxWhisper:
         r = mlx_whisper.transcribe(audio, path_or_hf_repo=self.folder, language=language, verbose=None,
                                    condition_on_previous_text=condition, word_timestamps=words,
                                    initial_prompt=hotwords,
-                                   # By default, a doubtful sentence is read again up to 5 times
-                                   # (5 to 8 s with turbo): once is enough
-                                   temperature=(0.0, 0.4))
+                                   # By default, a doubtful sentence is read again up to 5 times, more
+                                   # and more at random: 5 to 8 s with turbo, and no better text
+                                   temperature=0.0)
         segments = [types.SimpleNamespace(
             text=s["text"], start=s["start"], end=s["end"],
             words=[types.SimpleNamespace(word=w["word"], start=w["start"], end=w["end"]) for w in s.get("words", [])])
-            for s in r["segments"] if s.get("compression_ratio", 0) <= LOOP_RATIO]
+            for s in r["segments"] if _heard(s)]
         return segments, types.SimpleNamespace(language=r.get("language"))
