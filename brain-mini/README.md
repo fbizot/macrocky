@@ -6,11 +6,12 @@
 **inside** Rocky, with no computer and no internet. He listens, answers and speaks
 in French (or English), with a young audience in mind.
 
-> **State: experimental.** Tested on a Linux server with synthetic voices, and in the
-> extended simulator. Never run on a Raspberry Pi, never with the robot, never with a
+> **State: experimental.** Tested on a Linux server and a MacBook Pro M1 Pro, with typed
+> sentences and synthetic voices, and in the extended simulator. Never run on a Raspberry Pi, never with the robot, never with a
 > child's voice. How fast it is on a Pi 5 is therefore unknown.
 
-Target: a Raspberry Pi 5 (4 GB at least, 8 GB more comfortable), 64-bit system.
+Target: a Raspberry Pi 5 with 8 GB of memory, 64-bit system. He took up to 4.8 GB on a
+Mac: 4 GB may be too little, and nobody has tried.
 It also runs on a Mac, to try it before buying anything. About 3 GB to download.
 
 ## Install and try
@@ -88,5 +89,10 @@ On a 3-core Linux server, without graphics card, one short run each:
   dance all worked. First sound 0.1 s after an order was understood, 2.6 s for the sum.
 - Weak points: his name alone and one-word orders ("Recule !") are often missed.
   "Rocky, recule de deux pas" works better. "Sept" is often misheard.
+
+On a MacBook Pro M1 Pro, 3 processor cores, 8 typed sentences: first sound after 0.6 s
+(median), 1.1 s (worst); with `--gpu`, 0.4 s and 0.5 s. Two sentences read by a synthetic
+voice from a file: both understood, 1.0 s for the longest. Up to 4.8 GB of memory (4.5 for
+llama.cpp, part of it the model file, which the system can drop and read again).
 
 Tests: `python -m pytest tests/test_brain_mini.py` (no model needed).
