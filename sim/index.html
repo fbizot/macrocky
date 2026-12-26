@@ -55,7 +55,6 @@
 <canvas id="cv"></canvas>
 <div id="panel">
   <h1>Hexapod -- 3D Simulator</h1>
-  <div id="language" class="row"></div>
 
   <h2>Body</h2>
   <div class="row">
@@ -121,7 +120,6 @@
   <div class="row"><button id="btnLoad">Load</button><span class="hint" id="perr"></span></div>
 </div>
 
-<script src="/i18n.js"></script>
 <script>
 "use strict";
 const $ = id => document.getElementById(id);
@@ -227,7 +225,7 @@ function draw() {
 
   // Forward arrow
   line([0,bh,0],[95,bh,0], "#e04444", 2.5);
-  text([95,bh,0], T("FRONT"), "#e04444");
+  text([95,bh,0], "FRONT", "#e04444");
 
   // Legs
   for (let i=0;i<6;i++) {
@@ -252,7 +250,7 @@ function draw() {
   // Ground clearance + info
   const minY = Math.min(...pose.legs.map(l => l.foot[1]));
   $("posee").textContent = (bh - minY).toFixed(1) + " mm" +
-      (minY < -0.5 ? T("  (foot/feet below the ground!)") : "");
+      (minY < -0.5 ? "  (foot/feet below the ground!)" : "");
   updateInfo();
 }
 
@@ -263,11 +261,11 @@ function updateInfo() {
   const rel = [f[0], f[1]-bh, f[2]];
   $("info").textContent =
     `${META.legs[selLeg].label}\n` +
-    `${T("wire").padEnd(7)}coxa ${a[0].toFixed(1)}°  ${T("femur")} ${a[1].toFixed(1)}°  tibia ${a[2].toFixed(1)}°\n` +
+    `wire   coxa ${a[0].toFixed(1)}°  femur ${a[1].toFixed(1)}°  tibia ${a[2].toFixed(1)}°\n` +
     (L.femur_abs_deg !== undefined ?
-    `abs    ${T("femur")}/horiz ${L.femur_abs_deg.toFixed(1)}°  tibia/horiz ${L.tibia_abs_deg.toFixed(1)}°\n` : "") +
-    `${T("foot").padEnd(7)}${T("world")}  X ${f[0].toFixed(1)}  Y ${f[1].toFixed(1)}  Z ${f[2].toFixed(1)}\n` +
-    `       ${T("/body")}  X ${rel[0].toFixed(1)}  Y ${rel[1].toFixed(1)}  Z ${rel[2].toFixed(1)}`;
+    `abs    femur/horiz ${L.femur_abs_deg.toFixed(1)}°  tibia/horiz ${L.tibia_abs_deg.toFixed(1)}°\n` : "") +
+    `foot   world  X ${f[0].toFixed(1)}  Y ${f[1].toFixed(1)}  Z ${f[2].toFixed(1)}\n` +
+    `       /body  X ${rel[0].toFixed(1)}  Y ${rel[1].toFixed(1)}  Z ${rel[2].toFixed(1)}`;
 }
 
 // ── FK live (sliders) ────────────────────────────────────────────────────
@@ -408,13 +406,13 @@ $("btnGait").onclick = async () => {
   const r = await fetch("/gait?"+p);
   const j = await r.json();
   $("gwarn").textContent = j.n_clamped
-    ? T("⚠ {n}/{total} frames clamped/out of reach", {n: j.n_clamped, total: j.frames.length}) : "";
+    ? `⚠ ${j.n_clamped}/${j.frames.length} frames clamped/out of reach` : "";
   loadSeq(j);
 };
 
 $("btnExport").onclick = () => {
   const cur = seq ? seq.frames[frameIdx].angles : angles;
-  let out = T("# S frame (wire degrees, order L1,L2,L3,R1,R2,R3 × coxa,femur,tibia)") + "\n";
+  let out = "# S frame (wire degrees, order L1,L2,L3,R1,R2,R3 × coxa,femur,tibia)\n";
   out += "S " + cur.map(v => Number(v).toFixed(1)).join(" ") + "\n";
   $("exp").value = out;
   $("exp").select();
@@ -422,17 +420,17 @@ $("btnExport").onclick = () => {
 
 $("btnPyBullet").onclick = async () => {
   const cur = seq ? seq.frames[frameIdx].angles : angles;
-  $("pbmsg").textContent = T("Launching…");
+  $("pbmsg").textContent = "Launching…";
   try {
     const r = await fetch("/pybullet", {method:"POST",
       headers:{"Content-Type":"application/json"},
       body: JSON.stringify({angles: cur, body_height: bh})});
     const j = await r.json();
     $("pbmsg").textContent = j.ok
-      ? T("PyBullet window launched: this pose, in real physics.")
-      : T("Error: ") + T(j.error);
+      ? "PyBullet window launched: this pose, in real physics."
+      : "Error: " + j.error;
   } catch (e) {
-    $("pbmsg").textContent = T("Error: server unreachable.");
+    $("pbmsg").textContent = "Error: server unreachable.";
   }
 };
 
@@ -443,7 +441,7 @@ $("btnLoad").onclick = async () => {
   for (const [li,l] of lines.entries()) {
     const nums = l.replace(/^S\s+/i,"").split(/[,\s;]+/).filter(x=>x).map(Number);
     if (nums.length !== 18 || nums.some(isNaN)) {
-      $("perr").textContent = T("line {line}: {n} values (18 expected)", {line: li+1, n: nums.length});
+      $("perr").textContent = `line ${li+1}: ${nums.length} values (18 expected)`;
       return;
     }
     frames.push(nums);
@@ -527,7 +525,6 @@ window.onresize = resize;
   $("gstep").value = META.step_length_default;
   $("glift").value = META.step_height_default;
   buildLegs();
-  await I18N.start(draw);
   setBH(META.body_height_default, false);
   resize();
   setAngles(META.rest_wire.slice());   // start at the real IK rest pose (trims included)

@@ -18,7 +18,6 @@ from flask import jsonify, request, send_from_directory
 
 import autonomy
 import config
-import rocky_language
 import server as robot_server
 import tof
 from gamepad_bridge import PadRouter
@@ -29,6 +28,7 @@ from robot_state import write_state
 from serial_driver import DIR, ORDER, SerialServoDriver, to_servo
 from startup import sit_pose
 
+from . import language
 from .camera import Camera
 from .esp32 import FIRMWARE_DT, VirtualEsp32
 from .screen import Eye
@@ -149,12 +149,12 @@ class VirtualServer(robot_server.HexapodServer):
         def sim_language():
             if request.method == "POST":
                 try:
-                    rocky_language.write((request.get_json(silent=True) or {}).get("language"))
+                    language.write((request.get_json(silent=True) or {}).get("language"))
                 except ValueError as e:
                     return jsonify({"error": str(e)}), 400
                 except OSError as e:
                     return jsonify({"error": str(e)}), 500
-            return jsonify({"language": rocky_language.read()})
+            return jsonify({"language": language.read()})
 
         @app.route("/sim/scene")
         def sim_scene():

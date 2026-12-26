@@ -48,8 +48,9 @@ The 3D page opens: <http://localhost:8000/sim>. Press **Enter**: he stands up.
 | `--no-sound` | Does not play the voice sent to the robot |
 | `--no-browser` | Does not open the 3D page |
 
-The **Language** list (French or English) is shared with the original simulator,
-and sets the language Rocky speaks: see [guide 07](07-simulators.md).
+The **Language** list switches the page between French and English, and saves the
+choice for Rocky himself: `ROCKY_LANGUAGE` in `brain/settings.conf`, for a brain
+that knows this setting, read when it starts.
 
 ## Drive him
 

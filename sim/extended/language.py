@@ -1,6 +1,6 @@
 # Rocky hexapod -- by DeadPohl (https://www.instagram.com/_deadpohl_)
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
-"""Language picked in the simulators (French or English): their pages, and Rocky himself.
+"""Language picked in the extended simulator (French or English): its page, and Rocky himself.
 
 Kept as ROCKY_LANGUAGE in brain/settings.conf, where the brain reads its local
 settings. No such line: nobody picked, the brain keeps its own default.
@@ -9,7 +9,7 @@ import os
 
 LANGUAGES = ("en", "fr")
 KEY = "ROCKY_LANGUAGE"
-PATH = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "brain", "settings.conf")
+PATH = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "brain", "settings.conf")
 
 
 def _lines():
