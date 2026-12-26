@@ -274,6 +274,7 @@ def parse_args(argv=None):
     ap.add_argument("--voice", choices=list(models.VOICES), default=None, help="his voice (default: pierre, or ryan in English)")
     ap.add_argument("--voice-out", choices=["here", "robot", "none"], default="here", help="where he speaks")
     ap.add_argument("--speed", type=float, default=None, help="speed of his voice (1.0: as recorded)")
+    ap.add_argument("--pitch", type=float, default=None, help="height of his voice (1.0: as recorded, 1.2: 20 %% higher)")
     ap.add_argument("--mic", default=None, help="microphone: a number or a part of its name (--devices)")
     ap.add_argument("--speaker", default=None, help="speaker: a number or a part of its name (--devices)")
     ap.add_argument("--devices", action="store_true", help="lists microphones and speakers, and stops")
@@ -326,7 +327,7 @@ def main():
     ears = None
     try:
         _, speaker_id, speed, pitch = models.VOICES[args.voice]
-        voice = rocky_voice.Voice(models.voice_path(args.voice), make_output(args), speaker_id, args.speed or speed, pitch)
+        voice = rocky_voice.Voice(models.voice_path(args.voice), make_output(args), speaker_id, args.speed or speed, args.pitch or pitch)
         voice.render("Bonjour.")   # (the first sentence is slower)
         body = rocky_body.Body(link, lambda: voice.output.level)
         mind = rocky_mind.Mind(naming.renamed(args.prompt, args.name), memory, args.speaks)

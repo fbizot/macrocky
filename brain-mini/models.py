@@ -23,8 +23,8 @@ DETECTOR = ("csukuangfj/vad", "silero_vad.onnx")
 VOICES_REPO = "rhasspy/piper-voices"
 # name -> (file in VOICES_REPO, number of the speaker in a file that holds several,
 # speed, pitch)
-VOICES = {"pierre": ("fr/fr_FR/upmc/medium/fr_FR-upmc-medium.onnx", 1, 1.18, 1.25),
-          "pierre-low": ("fr/fr_FR/upmc/medium/fr_FR-upmc-medium.onnx", 1, 1.12, 1.0),
+VOICES = {"pierre": ("fr/fr_FR/upmc/medium/fr_FR-upmc-medium.onnx", 1, 1.12, 1.0),
+          "pierre-high": ("fr/fr_FR/upmc/medium/fr_FR-upmc-medium.onnx", 1, 1.18, 1.25),
           "gilles": ("fr/fr_FR/gilles/medium/fr_FR-gilles-medium.onnx", None, 1.12, 1.5),
           "siwis": ("fr/fr_FR/siwis/medium/fr_FR-siwis-medium.onnx", None, 1.05, 1.0),
           "ryan": ("en/en_US/ryan/medium/en_US-ryan-medium.onnx", None, 1.0, 1.0)}

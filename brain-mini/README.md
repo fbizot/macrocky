@@ -31,7 +31,7 @@ seconds after his answer, the name is not needed. While he moves, "stop" is enou
 |---|---|
 | type instead of talking | `./Rocky_mini.command --text` |
 | see him move | start the [extended simulator](../docs/guides/robot/08-extended-simulator.md), then `./Rocky_mini_simulator.command`; on the page, Enter (he stands up), then K (he takes control) |
-| choose another voice | `--voice siwis` (listed below) |
+| choose another voice | `--voice siwis` (listed below); `--pitch 1.2` for a higher one, `--speed 1.0` for a slower one |
 | speak English | `--mode en` |
 | choose the microphone | `--devices`, then `--mic NAME` |
 | everything else | `--help` |
@@ -64,7 +64,7 @@ wrong or unsuitable: stay nearby with a young audience.**
 
 | Voice (`--voice`) | Language | License of the voice, by its model card |
 |---|---|---|
-| `pierre` (default), `pierre-low` | French | CC BY-SA 4.0 (UPMC) |
+| `pierre` (default), `pierre-high` (higher) | French | CC BY-SA 4.0 (UPMC) |
 | `gilles` | French | CC0 |
 | `siwis` | French, feminine | CC BY 4.0 (SIWIS) |
 | `ryan` | English | see its [model card](https://huggingface.co/rhasspy/piper-voices/tree/main/en/en_US/ryan) |
