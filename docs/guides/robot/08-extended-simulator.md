@@ -230,6 +230,10 @@ open**: without it, clients get a waiting image.
 - **In the room**: a figure, or you (your webcam on a panel in the room: he can
   look for you and come to you). Double-click the floor to move the person.
 
+A line on the image says what he sees: the 3D room (you are not in it), the room
+with you on a panel, or you, through the webcam. The page remembers the camera
+you chose: with the webcam, it turns on again when you open the page.
+
 The webcam only works on `localhost`: a browser rule.
 
 The brain may share the GPU with this page, so the page draws only when something

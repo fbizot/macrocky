@@ -11,7 +11,7 @@ import { bend, buildRobot, light, mat, mesh as solid } from '/sim/web/rocky.js';
 
 const TEXT = {
   en: { title: 'Rocky, extended simulator', language: 'Language', name: 'Name', config: 'Configuration', config_help: 'His pose and his gaits, made in the studio', config_default: 'Default', config_busy: 'Not now: Rocky must stand still.', config_failed: 'Configuration not changed: ', name_help: 'Two or three distinct syllables are recognized best.', renamed: 'He will answer to “Rocky” the next time the Brain starts.', bad_name: 'One word of 2 to 20 letters, please. A hyphen or an apostrophe is fine inside.', name_unsaved: 'Name not saved: ', speaks: 'Rocky will speak English the next time the Brain starts.', unsaved: 'Language not saved for Rocky: ', body: 'Body', brain: 'Brain', gait: 'Gait', height: 'Height', tilt: 'Tilt', slip: 'Foot slip', travel: 'Travelled',
-    tof: 'Distance sensor', pad: 'Gamepad', camera: 'Camera', cam_room: '3D room', cam_webcam: 'Webcam', person: 'In the room', p_none: 'nobody',
+    tof: 'Distance sensor', pad: 'Gamepad', camera: 'Camera', cam_room: '3D room', cam_webcam: 'Webcam', sees_room: 'He sees the 3D room, not you', sees_panel: 'He sees the 3D room, you on a panel', sees_webcam: 'He sees you, through the webcam', person: 'In the room', p_none: 'nobody',
     p_figure: 'Figure', p_webcam: 'You (webcam)', follow: 'Follow', reset: 'Back to center', walk: 'walk', turn: 'turn',
     lost: 'The simulator is not answering. Is it still running in the terminal?', lying: 'lying', standing: 'standing', walking: 'walking', moving: 'moving',
     stopped: 'emergency stop', absent: 'absent', ready: 'ready', driving: 'in control', none: 'none', clear: 'clear',
@@ -24,7 +24,7 @@ const TEXT = {
     emote_broken: 'This emote cannot be played: its file is damaged. Details in the terminal.', emote_rocky: 'Rocky is in control: take control back first.',
     aggressive_stance: 'Aggressive stance', curious_touch: 'Curious touch', defensive_aggressive: 'Raised pincers', foot_stomp: 'Impatient foot', pee: 'Like a dog', wave: 'Wave' },
   fr: { title: 'Rocky, simulateur étendu', language: 'Langue', name: 'Nom', config: 'Configuration', config_help: 'Sa pose et ses allures, réglées dans le studio', config_default: 'Par défaut', config_busy: 'Pas maintenant : Rocky doit être immobile.', config_failed: 'Configuration non changée : ', name_help: 'Deux ou trois syllabes bien distinctes sont mieux reconnues.', renamed: 'Il répondra au nom « Rocky » au prochain démarrage du Brain.', bad_name: 'Il faut un seul mot de 2 à 20 lettres. Un trait d’union ou une apostrophe est permis à l’intérieur.', name_unsaved: 'Nom non enregistré : ', speaks: 'Rocky parlera français au prochain démarrage du Brain.', unsaved: 'Langue non enregistrée pour Rocky : ', body: 'Corps', brain: 'Brain', gait: 'Allure', height: 'Hauteur', tilt: 'Inclinaison', slip: 'Glisse des pieds', travel: 'Parcouru',
-    tof: 'Capteur de distance', pad: 'Manette', camera: 'Caméra', cam_room: 'Pièce 3D', cam_webcam: 'Webcam', person: 'Dans la pièce', p_none: 'personne',
+    tof: 'Capteur de distance', pad: 'Manette', camera: 'Caméra', cam_room: 'Pièce 3D', cam_webcam: 'Webcam', sees_room: 'Il voit la pièce 3D, pas toi', sees_panel: 'Il voit la pièce 3D, toi sur un panneau', sees_webcam: 'Il te voit, par la webcam', person: 'Dans la pièce', p_none: 'personne',
     p_figure: 'Silhouette', p_webcam: 'Toi (webcam)', follow: 'Suivre', reset: 'Retour au centre', walk: 'marcher', turn: 'tourner',
     lost: 'Le simulateur ne répond plus. Tourne-t-il encore dans le terminal ?', lying: 'couché', standing: 'debout', walking: 'marche', moving: 'en mouvement',
     stopped: 'arrêt d’urgence', absent: 'absent', ready: 'prêt', driving: 'aux commandes', none: 'aucune', clear: 'libre',
@@ -190,6 +190,11 @@ async function startWebcam() {
 function stopWebcamIfUnused() {
   if (webcam && $('source').value !== 'webcam' && $('person').value !== 'webcam') { webcam.getTracks().forEach(x => x.stop()); webcam = null; }
 }
+function showSees() {
+  const e = $('sees');
+  e.dataset.t = $('source').value === 'webcam' ? 'sees_webcam' : $('person').value === 'webcam' ? 'sees_panel' : 'sees_room';
+  e.textContent = t(e.dataset.t);
+}
 let personAt = [1.4, 0];
 function sendPerson() { sim({ type: 'person', x: personAt[0], y: personAt[1], on: $('person').value !== 'none' }); }
 $('person').onchange = async e => {
@@ -197,12 +202,15 @@ $('person').onchange = async e => {
   figure.visible = e.target.value === 'figure'; board.visible = e.target.value === 'webcam';
   person.visible = e.target.value !== 'none';
   if (person.visible) toast(t('move_person'));
-  stopWebcamIfUnused(); sendPerson(); e.target.blur();
+  stopWebcamIfUnused(); sendPerson(); showSees(); e.target.blur();
 };
 $('source').onchange = async e => {
   if (e.target.value === 'webcam' && !await startWebcam()) e.target.value = 'room';
-  stopWebcamIfUnused(); e.target.blur();
+  else localStorage.setItem('camera', e.target.value);      // a refused webcam is asked for again next time
+  stopWebcamIfUnused(); showSees(); e.target.blur();
 };
+$('source').value = localStorage.getItem('camera') === 'webcam' ? 'webcam' : 'room';
+if ($('source').value === 'webcam') $('source').onchange({ target: $('source') }); else showSees();
 $('view').ondblclick = e => {
   const ray = new THREE.Raycaster();
   ray.setFromCamera(new THREE.Vector2(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2), camera);
