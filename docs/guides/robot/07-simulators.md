@@ -43,6 +43,11 @@ Set `HEXAPOD_SSH_PASS` (Pi password), and optionally `HEXAPOD_HOST` and
 must be standing, and the gamepad service stopped (both would use the
 serial port).
 
+**Language.** The list at the top of the panel switches the pages between
+French and English, and saves the choice for Rocky himself: `ROCKY_LANGUAGE` in
+`brain/settings.conf`, for a brain that knows this setting, read when it starts.
+The PyBullet window stays in English.
+
 ## Physics simulation (PyBullet)
 
 Gravity, contacts and servo torque (the servos saturate at about 1.75 N.m in

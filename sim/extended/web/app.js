@@ -9,7 +9,7 @@ import { OrbitControls } from '/sim/web/vendor/OrbitControls.js';
 import { OBJLoader } from '/sim/web/vendor/OBJLoader.js';
 
 const TEXT = {
-  en: { title: 'Rocky, extended simulator', body: 'Body', brain: 'Brain', gait: 'Gait', height: 'Height', tilt: 'Tilt', slip: 'Foot slip', travel: 'Travelled',
+  en: { title: 'Rocky, extended simulator', language: 'Language', speaks: 'Rocky will speak English the next time the Brain starts.', unsaved: 'Language not saved for Rocky: ', body: 'Body', brain: 'Brain', gait: 'Gait', height: 'Height', tilt: 'Tilt', slip: 'Foot slip', travel: 'Travelled',
     tof: 'Distance sensor', pad: 'Gamepad', camera: 'Camera', cam_room: '3D room', cam_webcam: 'Webcam', person: 'In the room', p_none: 'nobody',
     p_figure: 'Figure', p_webcam: 'You (webcam)', follow: 'Follow', reset: 'Back to center', walk: 'walk', turn: 'turn',
     lost: 'The simulator is not answering. Is it still running in the terminal?', lying: 'lying', standing: 'standing', walking: 'walking', moving: 'moving',
@@ -19,7 +19,7 @@ const TEXT = {
     curious: 'Curious', stomp: 'Stomp', defensive: 'Defensive', p_height: 'Height', p_tilt: 'Tilt', p_yaw: 'Rotation', p_shift: 'Shift', skin: 'Eye',
     high: 'High steps', pose0: 'Reset pose', hold: 'hold', not_standing: 'Rocky has to stand up first.', no_brain: 'The brain is not connected: start it with --robot.',
     webcam_refused: 'Webcam not available: ', shutdown: 'Pi shutdown received. Ignored here: this computer stays on.', move_person: 'Double-click the floor to move the person.' },
-  fr: { title: 'Rocky, simulateur étendu', body: 'Corps', brain: 'Brain', gait: 'Allure', height: 'Hauteur', tilt: 'Inclinaison', slip: 'Glisse des pieds', travel: 'Parcouru',
+  fr: { title: 'Rocky, simulateur étendu', language: 'Langue', speaks: 'Rocky parlera français au prochain démarrage du Brain.', unsaved: 'Langue non enregistrée pour Rocky : ', body: 'Corps', brain: 'Brain', gait: 'Allure', height: 'Hauteur', tilt: 'Inclinaison', slip: 'Glisse des pieds', travel: 'Parcouru',
     tof: 'Capteur de distance', pad: 'Manette', camera: 'Caméra', cam_room: 'Pièce 3D', cam_webcam: 'Webcam', person: 'Dans la pièce', p_none: 'personne',
     p_figure: 'Silhouette', p_webcam: 'Toi (webcam)', follow: 'Suivre', reset: 'Retour au centre', walk: 'marcher', turn: 'tourner',
     lost: 'Le simulateur ne répond plus. Tourne-t-il encore dans le terminal ?', lying: 'couché', standing: 'debout', walking: 'marche', moving: 'en mouvement',
@@ -30,13 +30,26 @@ const TEXT = {
     high: 'Pas hauts', pose0: 'Pose neutre', hold: 'maintenir', not_standing: 'Rocky doit d’abord se lever.', no_brain: 'Le Brain n’est pas connecté : lance-le avec --robot.',
     webcam_refused: 'Webcam indisponible : ', shutdown: 'Extinction du Pi reçue. Ignorée ici : cet ordinateur reste allumé.', move_person: 'Double-clique sur le sol pour déplacer la personne.' },
 };
-const lang = navigator.language.startsWith('fr') ? 'fr' : 'en';
+let lang = navigator.language.startsWith('fr') ? 'fr' : 'en';
+try { lang = (await (await fetch('/sim/language')).json()).language || lang; } catch (e) { /* the browser's language, then */ }
 const t = k => TEXT[lang][k];
 const $ = id => document.getElementById(id);
-document.documentElement.lang = lang;
-document.querySelectorAll('[data-t]').forEach(e => { e.textContent = t(e.dataset.t); });
-document.title = t('title');
-$('eye').alt = t('skin');
+function applyLanguage() {
+  document.documentElement.lang = $('lang').value = lang;
+  document.querySelectorAll('[data-t]').forEach(e => { e.textContent = t(e.dataset.t); });
+  document.querySelectorAll('[data-title]').forEach(e => { e.title = t(e.dataset.title); });
+  document.title = t('title');
+  $('eye').alt = t('skin');
+}
+applyLanguage();
+// The pages, and Rocky himself: the brain reads this choice when it starts
+$('lang').onchange = async e => {
+  lang = e.target.value; applyLanguage(); e.target.blur();
+  try {
+    const r = await fetch('/sim/language', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ language: lang }) });
+    toast(r.ok ? t('speaks') : t('unsaved') + (await r.json()).error);
+  } catch (err) { toast(t('unsaved') + err.message); }
+};
 
 let toastTimer;
 function toast(text) {
@@ -303,11 +316,11 @@ for (const group of GROUPS) {
   for (const [text, key, run, o = {}] of group) {
     const b = document.createElement('button');
     b.innerHTML = `<span></span><kbd></kbd>`;
-    b.firstChild.textContent = t(text); b.lastChild.textContent = key;
+    b.firstChild.dataset.t = text; b.firstChild.textContent = t(text); b.lastChild.textContent = key;
     if (o.id) b.id = o.id; if (o.css) b.classList.add(o.css); if (o.gait) b.dataset.gait = o.gait;
     const code = KEY[key] || (/\d/.test(key) ? 'Digit' + key : 'Key' + key);
     if (o.pad) {
-      b.title = t('hold');
+      b.dataset.title = 'hold'; b.title = t('hold');
       const hold = (who, down) => { press(o.pad, who, down); b.classList.toggle('on', held.get(o.pad).size > 0); };
       b.onpointerdown = e => { b.setPointerCapture(e.pointerId); hold('mouse', true); };
       b.onpointerup = b.onpointercancel = b.onlostpointercapture = () => hold('mouse', false);

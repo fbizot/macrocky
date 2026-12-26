@@ -115,6 +115,7 @@
 <div id="splitter" title="drag to resize"></div>
 <div id="panel">
   <h1>Emote Studio <a href="/">← simulator</a></h1>
+  <div id="language" class="row"></div>
   <div id="intro" class="hint">Poses and animations in wire degrees, playable on the real robot (emote_player.py).</div>
   <div id="colWidthRow" class="row">
     <label>Column width</label>
@@ -268,7 +269,7 @@
     <button id="btnSave" class="primary">Save</button>
   </div>
   <div class="row">
-    <select id="emoteSelect" style="flex:1"></select>
+    <select id="emoteSelect" data-i18n="off" style="flex:1"></select>
     <button id="btnLoad">Load</button>
     <button id="btnNew" class="danger">New</button>
   </div>
@@ -287,6 +288,7 @@
   </div><!-- /panelCols -->
 </div>
 
+<script src="/i18n.js"></script>
 <script>
 "use strict";
 const $ = id => document.getElementById(id);
@@ -584,7 +586,7 @@ function drawStability() {
   const com = [allShoulder.reduce((s,p)=>s+p[0],0)/6, allShoulder.reduce((s,p)=>s+p[1],0)/6];
   const st = $("stabStatus");
   if (gf.length < 3) {
-    st.textContent = `⚠ only ${gf.length} foot/feet on the ground: no support polygon (unstable).`;
+    st.textContent = T("⚠ only {n} foot/feet on the ground: no support polygon (unstable).", {n: gf.length});
     st.style.color = "#ff8844";
     // still mark the center
     dot([com[0],0,com[1]], "#ff8844", 3.5);
@@ -605,8 +607,8 @@ function drawStability() {
   // projected center marker
   dot([com[0],0,com[1]], col, 4);
   st.textContent = info.inside
-    ? `✅ Stable, margin ${info.margin.toFixed(0)} mm (${gf.length} feet on the ground)`
-    : `❌ UNSTABLE: center outside the support polygon (${gf.length} feet on the ground)`;
+    ? T("✅ Stable, margin {mm} mm ({n} feet on the ground)", {mm: info.margin.toFixed(0), n: gf.length})
+    : T("❌ UNSTABLE: center outside the support polygon ({n} feet on the ground)", {n: gf.length});
   st.style.color = col;
 }
 
@@ -630,7 +632,7 @@ function draw() {
   ctx.strokeStyle="#4a5a75"; ctx.lineWidth=3; ctx.stroke();
 
   line([0,bh,0],[95,bh,0], "#e04444", 2.5);
-  text([95,bh,0], "FRONT", "#e04444");
+  text([95,bh,0], T("FRONT"), "#e04444");
 
   if (onionPrev) drawGhostLegs(onionPrev, "rgba(127,214,255,0.38)");
   if (onionNext) drawGhostLegs(onionNext, "rgba(255,180,84,0.38)");
@@ -663,9 +665,9 @@ function updateInfo() {
   const rel = [f[0], f[1]-bh, f[2]];
   $("info").textContent =
     `${META.legs[selLeg].label}\n` +
-    `wire   coxa ${a[0].toFixed(1)}°  femur ${a[1].toFixed(1)}°  tibia ${a[2].toFixed(1)}°\n` +
-    `foot   world  X ${f[0].toFixed(1)}  Y ${f[1].toFixed(1)}  Z ${f[2].toFixed(1)}\n` +
-    `       /body  X ${rel[0].toFixed(1)}  Y ${rel[1].toFixed(1)}  Z ${rel[2].toFixed(1)}`;
+    `${T("wire").padEnd(7)}coxa ${a[0].toFixed(1)}°  ${T("femur")} ${a[1].toFixed(1)}°  tibia ${a[2].toFixed(1)}°\n` +
+    `${T("foot").padEnd(7)}${T("world")}  X ${f[0].toFixed(1)}  Y ${f[1].toFixed(1)}  Z ${f[2].toFixed(1)}\n` +
+    `       ${T("/body")}  X ${rel[0].toFixed(1)}  Y ${rel[1].toFixed(1)}  Z ${rel[2].toFixed(1)}`;
 }
 
 // ── FK live ──────────────────────────────────────────────────────────────
@@ -728,7 +730,7 @@ function buildLegCard(i) {
   div.innerHTML = `<div class="leg-head"><span>${leg.label}</span>
                    <span class="leg-foot" id="lf${i}"></span></div>
                    <div class="row leg-copy">
-                     <label class="hint" style="margin:0" title="copies ONLY ${leg.label} from another keyframe into the current pose (if a keyframe is selected, overwrites it live like any other leg change)">copy ${leg.label} from</label>
+                     <label class="hint" style="margin:0" title="${T("copies ONLY {leg} from another keyframe into the current pose (if a keyframe is selected, overwrites it live like any other leg change)", {leg: leg.label})}">${T("copy {leg} from", {leg: leg.label})}</label>
                      <select class="copyKfSel small"></select>
                      <button class="small copyKfBtn" title="paste the copied leg here">↙ paste</button>
                    </div>`;
@@ -783,8 +785,8 @@ function buildLegs() {
     const arrows = document.createElement("div");
     arrows.className = "leg-pair-arrows";
     arrows.innerHTML =
-      `<button class="small" title="Copy ${META.legs[lIdx].label} → ${META.legs[rIdx].label}">→</button>` +
-      `<button class="small" title="Copy ${META.legs[rIdx].label} → ${META.legs[lIdx].label}">←</button>`;
+      `<button class="small" title="${T("Copy {a} → {b}", {a: META.legs[lIdx].label, b: META.legs[rIdx].label})}">→</button>` +
+      `<button class="small" title="${T("Copy {a} → {b}", {a: META.legs[rIdx].label, b: META.legs[lIdx].label})}">←</button>`;
     const [btnToR, btnToL] = arrows.querySelectorAll("button");
     btnToR.onclick = () => doMirror("l2r", pairIdx);
     btnToL.onclick = () => doMirror("r2l", pairIdx);
@@ -792,6 +794,7 @@ function buildLegs() {
 
     box.appendChild(buildLegCard(rIdx));
   });
+  I18N.apply(box);
 }
 
 // ── Copy a leg between keyframes ────────────────────────────────────────
@@ -901,8 +904,8 @@ function applyBodyPose() {
       body_height: bh});
     const r = await fetch("/bodypose?"+p);
     const j = await r.json();
-    if (j.error) { $("poseWarn").textContent = "Error: "+j.error; return; }
-    $("poseWarn").textContent = j.n_clamped ? `⚠ ${j.n_clamped}/6 legs out of reach` : "";
+    if (j.error) { $("poseWarn").textContent = T("Error: ")+T(j.error); return; }
+    $("poseWarn").textContent = j.n_clamped ? T("⚠ {n}/6 legs out of reach", {n: j.n_clamped}) : "";
     setAngles(j.angles);
     syncSelectedKf();
   }, 25);
@@ -979,11 +982,11 @@ $("scrub").oninput = () => { playing=false; $("btnPlay").textContent="▶";
 function updateEditModeStatus() {
   const txt = $("editModeText"), btn = $("btnDeselectKf");
   if (selKf >= 0 && selKf < keyframes.length) {
-    txt.textContent = `✏️ Editing keyframe #${selKf} live (any pose/posture/height change overwrites it)`;
+    txt.textContent = T("✏️ Editing keyframe #{n} live (any pose/posture/height change overwrites it)", {n: selKf});
     txt.style.color = "#ffb454";
     btn.disabled = false;
   } else {
-    txt.textContent = "○ No keyframe selected: the pose composed above affects nothing until you click \"Capture\"";
+    txt.textContent = T("○ No keyframe selected: the pose composed above affects nothing until you click \"Capture\"");
     txt.style.color = "#7f8ea0";
     btn.disabled = true;
   }
@@ -997,6 +1000,7 @@ function renderTimeline() {
   if (!keyframes.length) {
     box.innerHTML = `<div class="kf-empty">No keyframe. Set a pose above then
       "Capture the current pose".</div>`;
+    I18N.apply(box);
     updateOnionSkin();
     refreshLegCopySelectors();
     return;
@@ -1121,6 +1125,7 @@ function renderTimeline() {
     };
 
     box.appendChild(div);
+    I18N.apply(div);
     renderThumb(div.querySelector(".kf-thumb"), kf);   // draw the thumbnail (async)
   });
   updateOnionSkin();
@@ -1189,13 +1194,13 @@ function status(msg, ok) {
 }
 
 $("btnPreview").onclick = async () => {
-  if (!keyframes.length) { status("No keyframe to preview.", false); return; }
+  if (!keyframes.length) { status(T("No keyframe to preview."), false); return; }
   const r = await fetch("/emote/frames", {method:"POST",
     headers:{"Content-Type":"application/json"},
     body: JSON.stringify({emote: currentEmote(), fps: 30})});
   const j = await r.json();
-  if (j.error) { status("Error: "+j.error, false); return; }
-  $("gwarn").textContent = j.n_clamped ? `⚠ ${j.n_clamped}/${j.frames.length} frames out of reach` : "";
+  if (j.error) { status(T("Error: ")+T(j.error), false); return; }
+  $("gwarn").textContent = j.n_clamped ? T("⚠ {n}/{total} frames out of reach", {n: j.n_clamped, total: j.frames.length}) : "";
   loadSeq(j, $("loopChk").checked);
 };
 
@@ -1207,23 +1212,23 @@ $("btnPyBullet").onclick = async () => {
   // displayed pose: either the current frame of a running preview, or the
   // pose being edited. Sends the wire angles + the current body height.
   const cur = seq ? seq.frames[frameIdx].angles : angles;
-  $("pbmsg").textContent = "Launching PyBullet…";
+  $("pbmsg").textContent = T("Launching PyBullet…");
   try {
     const r = await fetch("/pybullet", {method:"POST",
       headers:{"Content-Type":"application/json"},
       body: JSON.stringify({angles: cur, body_height: bh})});
     const j = await r.json();
     $("pbmsg").textContent = j.ok
-      ? "PyBullet window launched: this pose under real gravity (watch whether the robot holds or tips over)."
-      : "Error: " + j.error;
+      ? T("PyBullet window launched: this pose under real gravity (watch whether the robot holds or tips over).")
+      : T("Error: ") + T(j.error);
   } catch (e) {
-    $("pbmsg").textContent = "Error: server unreachable.";
+    $("pbmsg").textContent = T("Error: server unreachable.");
   }
 };
 
 $("btnPyBulletAnim").onclick = async () => {
-  if (!keyframes.length) { $("pbmsg").textContent = "No keyframe to play."; return; }
-  $("pbmsg").textContent = "Launching the animation in PyBullet…";
+  if (!keyframes.length) { $("pbmsg").textContent = T("No keyframe to play."); return; }
+  $("pbmsg").textContent = T("Launching the animation in PyBullet…");
   try {
     // repeat=1: plays ONE cycle then holds the final pose (if the emote does
     // not loop). A higher default, not shown in the UI, looked like a bug.
@@ -1233,44 +1238,44 @@ $("btnPyBulletAnim").onclick = async () => {
       body: JSON.stringify({emote: currentEmote(), repeat: 1})});
     const j = await r.json();
     $("pbmsg").textContent = j.ok
-      ? "PyBullet window launched: the animation under real gravity (replay button in the window to restart)."
-      : "Error: " + j.error;
+      ? T("PyBullet window launched: the animation under real gravity (replay button in the window to restart).")
+      : T("Error: ") + T(j.error);
   } catch (e) {
-    $("pbmsg").textContent = "Error: server unreachable.";
+    $("pbmsg").textContent = T("Error: server unreachable.");
   }
 };
 
 $("btnRobotPlay").onclick = async () => {
-  if (!keyframes.length) { $("robotmsg").textContent = "No keyframe to play."; return; }
-  if (!confirm("Play this animation on the REAL robot now?\n\n" +
+  if (!keyframes.length) { $("robotmsg").textContent = T("No keyframe to play."); return; }
+  if (!confirm(T("Play this animation on the REAL robot now?\n\n" +
                "Check that the robot is standing, clear of obstacles, and that the gamepad " +
-               "controller is not running at the same time (same serial port).")) return;
-  $("robotmsg").textContent = "Sending to the robot (SSH)…";
+               "controller is not running at the same time (same serial port)."))) return;
+  $("robotmsg").textContent = T("Sending to the robot (SSH)…");
   try {
     const r = await fetch("/robot/play", {method:"POST",
       headers:{"Content-Type":"application/json"},
       body: JSON.stringify({emote: currentEmote()})});
     const j = await r.json();
     if (j.ok) {
-      $("robotmsg").textContent = "✅ Played on the robot." + (j.stdout ? "\n" + j.stdout : "");
+      $("robotmsg").textContent = T("✅ Played on the robot.") + (j.stdout ? "\n" + j.stdout : "");
     } else {
-      $("robotmsg").textContent = "❌ " + (j.error || "failed") + (j.stderr ? "\n" + j.stderr : "");
+      $("robotmsg").textContent = "❌ " + T(j.error || "failed") + (j.stderr ? "\n" + j.stderr : "");
     }
   } catch (e) {
-    $("robotmsg").textContent = "Error: server unreachable.";
+    $("robotmsg").textContent = T("Error: server unreachable.");
   }
 };
 
 $("btnSave").onclick = async () => {
   const name = $("nameInput").value.trim();
-  if (!name) { status("Give the emote a name first.", false); return; }
-  if (!keyframes.length) { status("No keyframe to save.", false); return; }
+  if (!name) { status(T("Give the emote a name first."), false); return; }
+  if (!keyframes.length) { status(T("No keyframe to save."), false); return; }
   const r = await fetch("/emote/save", {method:"POST",
     headers:{"Content-Type":"application/json"},
     body: JSON.stringify({name, emote: currentEmote()})});
   const j = await r.json();
-  if (j.error) { status("Error: "+j.error, false); return; }
-  status(`Saved: emotes/${name}.json`, true);
+  if (j.error) { status(T("Error: ")+T(j.error), false); return; }
+  status(T("Saved: emotes/{name}.json", {name}), true);
   refreshEmoteList(name);
 };
 
@@ -1280,7 +1285,7 @@ $("btnLoad").onclick = async () => {
   pushUndo(true);
   const r = await fetch("/emote/load?name="+encodeURIComponent(name));
   const j = await r.json();
-  if (j.error) { status("Error: "+j.error, false); return; }
+  if (j.error) { status(T("Error: ")+T(j.error), false); return; }
   $("nameInput").value = j.name || name;
   $("descInput").value = j.description || "";
   $("loopChk").checked = !!j.loop;
@@ -1306,7 +1311,7 @@ $("btnLoad").onclick = async () => {
     if (keyframes[0].body_height != null) setBH(keyframes[0].body_height, false);
     setAngles(keyframes[0].angles);
   }
-  status(`Loaded: ${name}`, true);
+  status(T("Loaded: {name}", {name}), true);
 };
 
 $("btnNew").onclick = () => {
@@ -1316,7 +1321,7 @@ $("btnNew").onclick = () => {
   $("nameInput").value = ""; $("descInput").value = ""; $("loopChk").checked = false;
   $("liftHeight").value = 40;   // default arc height (lift itself is PER keyframe)
   $("gwarn").textContent = ""; $("jsonView").value = "";
-  status("New emote (legs at rest).", true);
+  status(T("New emote (legs at rest)."), true);
   renderTimeline();
   resetPoseVals();
   setAngles(META.rest_wire.slice());
@@ -1360,8 +1365,8 @@ async function doMirror(mode, pair) {
     headers:{"Content-Type":"application/json"},
     body: JSON.stringify(body)});
   const j = await r.json();
-  if (j.error) { $("mirrorWarn").textContent = "Error: "+j.error; return; }
-  $("mirrorWarn").textContent = j.n_clamped ? `⚠ ${j.n_clamped} leg(s) out of reach` : "";
+  if (j.error) { $("mirrorWarn").textContent = T("Error: ")+T(j.error); return; }
+  $("mirrorWarn").textContent = j.n_clamped ? T("⚠ {n} leg(s) out of reach", {n: j.n_clamped}) : "";
   setAngles(j.angles);
   syncSelectedKf();
 }
@@ -1477,8 +1482,9 @@ window.onresize = resize;
 // ── Init ──────────────────────────────────────────────────────────────────
 (async function init() {
   META = await (await fetch("/meta")).json();
-  buildLegs();
   buildPoseRows();
+  await I18N.start(() => { buildLegs(); setAngles(angles, false); renderTimeline(); });
+  buildLegs();
   setBH(META.body_height_default, false);
   resize();
   setAngles(META.rest_wire.slice());

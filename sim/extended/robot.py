@@ -14,10 +14,11 @@ import os
 import threading
 import time
 
-from flask import jsonify, send_from_directory
+from flask import jsonify, request, send_from_directory
 
 import autonomy
 import config
+import rocky_language
 import server as robot_server
 import tof
 from gamepad_bridge import PadRouter
@@ -143,6 +144,17 @@ class VirtualServer(robot_server.HexapodServer):
         @app.route("/sim/mesh/<name>")
         def sim_mesh(name):
             return send_from_directory(MESH_DIR, name)
+
+        @app.route("/sim/language", methods=["GET", "POST"])
+        def sim_language():
+            if request.method == "POST":
+                try:
+                    rocky_language.write((request.get_json(silent=True) or {}).get("language"))
+                except ValueError as e:
+                    return jsonify({"error": str(e)}), 400
+                except OSError as e:
+                    return jsonify({"error": str(e)}), 500
+            return jsonify({"language": rocky_language.read()})
 
         @app.route("/sim/scene")
         def sim_scene():

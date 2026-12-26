@@ -25,10 +25,12 @@ from ik import solve_leg, solve_body_pose
 from gait import compute_all_foot_positions_velocity
 from fk import fk_all, neutral_wire_angles
 import emote_core
+import rocky_language
 
 PORT = 8127
 HTML_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "index.html")
 EMOTE_HTML_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "emote.html")
+I18N_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "i18n.js")
 EMOTES_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "robot", "emotes")
 _NAME_RE = re.compile(r"^[A-Za-z0-9_-]{1,60}$")
 
@@ -382,6 +384,16 @@ class Handler(BaseHTTPRequestHandler):
             self.send_header("Content-Length", str(len(body)))
             self.end_headers()
             self.wfile.write(body)
+        elif url.path == "/i18n.js":
+            with open(I18N_PATH, "rb") as f:
+                body = f.read()
+            self.send_response(200)
+            self.send_header("Content-Type", "text/javascript; charset=utf-8")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+        elif url.path == "/language":
+            self._json({"language": rocky_language.read()})
         elif url.path == "/meta":
             self._json(build_meta())
         elif url.path == "/neutral":
@@ -477,6 +489,14 @@ class Handler(BaseHTTPRequestHandler):
                 launch_pybullet_emote(emote, int(req.get("repeat", 1)))
                 self._json({"ok": True})
             except Exception as e:
+                self._json({"error": str(e)}, 500)
+        elif path == "/language":
+            try:
+                rocky_language.write(req.get("language"))
+                self._json({"ok": True})
+            except ValueError as e:
+                self._json({"error": str(e)}, 400)
+            except OSError as e:
                 self._json({"error": str(e)}, 500)
         elif path == "/robot/play":
             emote = req.get("emote")
