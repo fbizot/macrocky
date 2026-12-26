@@ -21,7 +21,7 @@ const TEXT = {
     webcam_refused: 'Webcam not available: ', shutdown: 'Pi shutdown received. Ignored here: this computer stays on.', move_person: 'Double-click the floor to move the person.',
     emote: 'Emote', play: 'Play', playing: 'Playing…', emote_refused: 'Not now: Rocky must stand still, in the neutral pose (key 0).',
     emote_broken: 'This emote cannot be played: its file is damaged. Details in the terminal.', emote_rocky: 'Rocky is in control: take control back first.',
-    aggressive_stance: 'Aggressive stance', curious_touch: 'Curious touch', defensive_aggressive: 'Defence with pincers', foot_stomp: 'Impatient foot', pee: 'Like a dog', wave: 'Wave' },
+    aggressive_stance: 'Aggressive stance', curious_touch: 'Curious touch', defensive_aggressive: 'Raised pincers', foot_stomp: 'Impatient foot', pee: 'Like a dog', wave: 'Wave' },
   fr: { title: 'Rocky, simulateur étendu', language: 'Langue', speaks: 'Rocky parlera français au prochain démarrage du Brain.', unsaved: 'Langue non enregistrée pour Rocky : ', body: 'Corps', brain: 'Brain', gait: 'Allure', height: 'Hauteur', tilt: 'Inclinaison', slip: 'Glisse des pieds', travel: 'Parcouru',
     tof: 'Capteur de distance', pad: 'Manette', camera: 'Caméra', cam_room: 'Pièce 3D', cam_webcam: 'Webcam', person: 'Dans la pièce', p_none: 'personne',
     p_figure: 'Silhouette', p_webcam: 'Toi (webcam)', follow: 'Suivre', reset: 'Retour au centre', walk: 'marcher', turn: 'tourner',
@@ -34,7 +34,7 @@ const TEXT = {
     webcam_refused: 'Webcam indisponible : ', shutdown: 'Extinction du Pi reçue. Ignorée ici : cet ordinateur reste allumé.', move_person: 'Double-clique sur le sol pour déplacer la personne.',
     emote: 'Émote', play: 'Jouer', playing: 'En cours…', emote_refused: 'Pas maintenant : Rocky doit être immobile, en pose neutre (touche 0).',
     emote_broken: 'Cette émote ne peut pas être jouée : son fichier est abîmé. Détails dans le terminal.', emote_rocky: 'Rocky est aux commandes : reprends d’abord la main.',
-    aggressive_stance: 'Posture agressive', curious_touch: 'Toucher curieux', defensive_aggressive: 'Défense avec pinces', foot_stomp: 'Pied impatient', pee: 'Comme un chien', wave: 'Salut' },
+    aggressive_stance: 'Posture agressive', curious_touch: 'Toucher curieux', defensive_aggressive: 'Pinces levées', foot_stomp: 'Pied impatient', pee: 'Comme un chien', wave: 'Salut' },
 };
 let lang = navigator.language.startsWith('fr') ? 'fr' : 'en';
 try { lang = (await (await fetch('/sim/language')).json()).language || lang; } catch (e) { /* the browser's language, then */ }
