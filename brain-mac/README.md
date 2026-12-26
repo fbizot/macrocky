@@ -62,6 +62,25 @@ it instead of answering: 16 good replies out of 33, against 30 without the
 image (one photo, `brain-mac/scenarios/comprehension.json`). `--vision auto`
 gives the author's behavior back.
 
+A question that deserves thought (a reason, an opinion, a story) gets 3 to 5
+linked sentences instead of 1 to 3 short ones, and a calculation or a
+comparison a short silent plan first (`--thought`; `none` gives the author's
+behavior back). Measured on the same Mac, on battery, text only, one run of 16
+questions each (`brain-mac/scenarios/reflexion.json`), median time to the first
+sentence:
+
+| LLM (`--model`) | Memory | Short replies | Longer | Silent plan first |
+|---|---|---|---|---|
+| E4B (default) | 5.4 GB | 0.6 s | 0.9 s | 3.0 s |
+| `ggml-org/gemma-4-12B-it-GGUF:Q4_0` | 8.4 GB | 1.6 s | 2.8 s | 6.5 s |
+| `ggml-org/gemma-4-26B-A4B-it-GGUF:Q4_0` | 15.6 GB | 0.9 s | 1.3 s | 3.0 s |
+
+Four small problems (an age, eggs left, an arrival time, who is the smallest),
+a few tries each on another computer: straight away the E4B got 4 of 9 right,
+with the plan 13 of 13. It still mixes up perspective and family links at
+times. The 26B writes the most natural
+French, and needs a 32 GB Mac.
+
 ## Install
 
 1. Install [Homebrew](https://brew.sh) if you do not have it.
