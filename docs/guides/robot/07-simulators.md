@@ -4,6 +4,9 @@
 
 *Robot guide: part 2, the electronics and the robot. It works on its own, no PC needed.*
 
+> To drive a virtual robot with the real remote and the real brain, see
+> [guide 08, virtual Rocky](08-virtual-rocky.md).
+
 Goal: try gaits, poses and emotes without the robot. Both simulators reuse
 the real robot code (`robot/config.py`, `ik.py`, `gait.py`, `fk.py`), so a
 change in `config.py` shows up in the simulation.
