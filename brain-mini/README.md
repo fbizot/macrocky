@@ -75,7 +75,7 @@ wrong or unsuitable: stay nearby with a young audience.**
 | `rocky_mini.py` | the conversation loop |
 | `ears.py`, `mind.py`, `voice.py`, `body.py` | hearing, thinking, speaking, moving |
 | `orders.py` | the orders, in French and English |
-| `models.py` | downloads the models, says which ones are there |
+| `mini_models.py` | downloads the models, says which ones are there |
 
 Name, memory and robot connection come from [`brain/`](../brain/), whose settings
 file is shared.

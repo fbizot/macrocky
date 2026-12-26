@@ -38,7 +38,7 @@ import wake  # noqa: E402
 
 import body as rocky_body  # noqa: E402
 import mind as rocky_mind  # noqa: E402
-import models  # noqa: E402
+import mini_models  # noqa: E402
 import orders  # noqa: E402
 import voice as rocky_voice  # noqa: E402
 
@@ -271,7 +271,7 @@ def parse_args(argv=None):
                     help="fr, en, or mix: you speak French, he answers in English (default: ROCKY_LANGUAGE of settings.conf, else fr)")
     ap.add_argument("--robot", nargs="?", const=brain_settings.ROBOT_WS, default=None, metavar="ws://...",
                     help="moves the robot (default address: ROBOT_HOST of settings.conf)")
-    ap.add_argument("--voice", choices=list(models.VOICES), default=None, help="his voice (default: pierre, or ryan in English)")
+    ap.add_argument("--voice", choices=list(mini_models.VOICES), default=None, help="his voice (default: pierre, or ryan in English)")
     ap.add_argument("--voice-out", choices=["here", "robot", "none"], default="here", help="where he speaks")
     ap.add_argument("--speed", type=float, default=None, help="speed of his voice (1.0: as recorded)")
     ap.add_argument("--pitch", type=float, default=None, help="height of his voice (1.0: as recorded, 1.2: 20 %% higher)")
@@ -287,7 +287,7 @@ def parse_args(argv=None):
     args = ap.parse_args(argv)
     mode = brain_settings.language_mode(args.mode, None, "fr")
     args.hears, args.speaks = {"fr": ("fr", "fr"), "en": ("en", "en"), "mix": ("fr", "en")}[mode]
-    args.voice = args.voice or models.DEFAULT_VOICE[args.speaks]
+    args.voice = args.voice or mini_models.DEFAULT_VOICE[args.speaks]
     args.name = brain_settings.robot_name()
     for k in ("mic", "speaker"):
         v = getattr(args, k)
@@ -309,8 +309,8 @@ def main():
         import sounddevice
         print(sounddevice.query_devices())
         return
-    if models.missing(args.hears, args.voice):
-        models.fetch(args.hears, args.voice)
+    if mini_models.missing(args.hears, args.voice):
+        mini_models.fetch(args.hears, args.voice)
 
     t0 = time.time()
     wake.set_name(args.name)
@@ -323,11 +323,11 @@ def main():
         link = hexapod_link.HexapodLink(args.robot)
     except OSError as e:
         sys.exit(f"The robot does not answer at {args.robot} ({e}). Is it on, or the simulator started?")
-    server = rocky_mind.Server(models.llm_path(), args.threads, args.gpu)
+    server = rocky_mind.Server(mini_models.llm_path(), args.threads, args.gpu)
     ears = None
     try:
-        _, speaker_id, speed, pitch = models.VOICES[args.voice]
-        voice = rocky_voice.Voice(models.voice_path(args.voice), make_output(args), speaker_id, args.speed or speed, args.pitch or pitch)
+        _, speaker_id, speed, pitch = mini_models.VOICES[args.voice]
+        voice = rocky_voice.Voice(mini_models.voice_path(args.voice), make_output(args), speaker_id, args.speed or speed, args.pitch or pitch)
         voice.render("Bonjour.")   # (the first sentence is slower)
         body = rocky_body.Body(link, lambda: voice.output.level)
         mind = rocky_mind.Mind(naming.renamed(args.prompt, args.name), memory, args.speaks)
@@ -335,8 +335,8 @@ def main():
         rocky = Rocky(args, mind, voice, body, memory)
         if not args.text:
             import ears as rocky_ears
-            recog = rocky_ears.recognizer(models.ears_path(args.hears), args.name)
-            detector = rocky_ears.voice_detector(models.detector_path())
+            recog = rocky_ears.recognizer(mini_models.ears_path(args.hears), args.name)
+            detector = rocky_ears.voice_detector(mini_models.detector_path())
         link.start_heartbeat()
         print(f"[mini] ready in {time.time() - t0:.0f} s, {args.threads} cores"
               f"{' and the graphics card' if args.gpu else ''}. Say \"{args.name}\" to talk to him, Ctrl+C to stop.")

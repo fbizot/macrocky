@@ -2,12 +2,12 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Mini brain by fbizot, https://github.com/fbizot/macrocky
 """
-models.py -- Downloads what the mini brain needs, in brain-mini/models. Can be run
+mini_models.py -- Downloads what the mini brain needs, in brain-mini/models. Can be run
 again: only what is missing downloads.
 
-    .venv/bin/python models.py            # French (about 3.1 GB)
-    .venv/bin/python models.py en         # English
-    .venv/bin/python models.py --list     # what is there
+    .venv/bin/python mini_models.py            # French (about 3.1 GB)
+    .venv/bin/python mini_models.py en         # English
+    .venv/bin/python mini_models.py --list     # what is there
 """
 import os
 import sys

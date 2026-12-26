@@ -39,7 +39,7 @@ fi
 .venv/bin/python -m pip install -r requirements.txt
 [ -f ../brain/settings.conf ] || cp ../brain/settings.example.conf ../brain/settings.conf
 chmod +x ./*.command
-.venv/bin/python models.py "$@"
+.venv/bin/python mini_models.py "$@"
 
 echo
 echo "Installed. Next:"
