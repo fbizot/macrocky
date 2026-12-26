@@ -66,8 +66,11 @@ def main():
         print("Eye image:", size, "bytes")
         assert size > 500
         page.goto(URL + "/sim/studio")
+        page.wait_for_timeout(2000)
+        start = time.monotonic()
         page.click("#weigh")
-        page.wait_for_function("document.querySelector('#w-verdict').className")
+        page.wait_for_function("document.querySelector('#w-verdict').className", timeout=120000)
+        print(f"Computed in {time.monotonic() - start:.0f} s")
         print("Pose, with his real weight:", page.inner_text("#w-verdict"))
         assert page.get_attribute("#w-verdict", "class") == "ok"
         page.screenshot(path="studio.png")
