@@ -91,6 +91,24 @@ def wrap(a):
     return (a + pi) % (2 * pi) - pi
 
 
+def legs_state(wire18):
+    """Feet (centers of the balls, 6x3) and center of mass in the frame of the body
+    (m), and the joint angles of the meshes (rad), from the 18 wire angles."""
+    feet, moment, mass = np.zeros((6, 3)), np.array([0.0024, 0.0, 0.025]), MASS_BODY
+    joints = [0.0] * 18
+    for i in range(6):
+        leg = fk_leg(i, *wire18[i * 3:i * 3 + 3], 0.0)          # height 0: the hip axes are the origin
+        pts = {k: np.array([leg[k][0], leg[k][2], leg[k][1]]) * M for k in ("shoulder", "coxa_end", "knee", "ball")}
+        feet[i] = pts["ball"]
+        for m, p, q in ((MASS_COXA, "shoulder", "coxa_end"), (MASS_FEMUR, "coxa_end", "knee"),
+                        (MASS_TIBIA, "knee", "ball")):
+            moment = moment + m * (pts[p] + pts[q]) / 2
+            mass += m
+        joints[i * 3:i * 3 + 3] = [radians(leg["coxa_abs_deg"] - BASE_DEG[i]), radians(leg["femur_abs_deg"]),
+                                   radians(leg["tibia_abs_deg"] - leg["femur_abs_deg"])]
+    return feet, moment / mass, joints
+
+
 class World:
     def __init__(self, esp32, servo_dir):
         self.esp32, self.dir = esp32, servo_dir
@@ -113,20 +131,9 @@ class World:
     # ------------------------------------------------------------ one step
 
     def _legs(self):
-        """Feet (6x3, body frame), center of mass and mesh joint angles."""
-        feet, moment, mass = np.zeros((6, 3)), np.array([0.0024, 0.0, 0.025]), MASS_BODY
-        for i in range(6):
-            w = [self.esp32.shaft[i * 3 + j] * self.dir[i * 3 + j] for j in range(3)]
-            leg = fk_leg(i, *w, 0.0)          # height 0: the hip axes are the origin
-            pts = {k: np.array([leg[k][0], leg[k][2], leg[k][1]]) * M for k in ("shoulder", "coxa_end", "knee", "ball")}
-            feet[i] = pts["ball"]
-            for m, p, q in ((MASS_COXA, "shoulder", "coxa_end"), (MASS_FEMUR, "coxa_end", "knee"),
-                            (MASS_TIBIA, "knee", "ball")):
-                moment = moment + m * (pts[p] + pts[q]) / 2
-                mass += m
-            self.joints[i * 3:i * 3 + 3] = [radians(leg["coxa_abs_deg"] - BASE_DEG[i]), radians(leg["femur_abs_deg"]),
-                                            radians(leg["tibia_abs_deg"] - leg["femur_abs_deg"])]
-        return feet, moment / mass
+        """legs_state() of the angles the servos are at now."""
+        feet, com, self.joints = legs_state([a * d for a, d in zip(self.esp32.shaft, self.dir)])
+        return feet, com
 
     def step(self, dt):
         feet, com = self._legs()

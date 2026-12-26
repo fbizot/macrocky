@@ -7,39 +7,25 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Rocky, extended simulator</title>
 <link rel="icon" href="data:,">
+<link rel="stylesheet" href="/sim/web/base.css">
 <style>
-  :root { --bg:#14161a; --panel:#1c1f25ee; --line:#343a45; --text:#e6e9ee; --dim:#9aa3b0; --accent:#e8a33d; --ok:#6cc58d; --bad:#ef6b5b; }
-  * { box-sizing:border-box; margin:0; }
-  body { background:var(--bg); color:var(--text); font:14px/1.4 system-ui, sans-serif; height:100vh; overflow:hidden; user-select:none; -webkit-user-select:none; }
-  #view { position:fixed; inset:0; width:100%; height:100%; display:block; touch-action:none; }
-  .panel { position:fixed; background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:10px 12px; }
   #status { top:12px; left:12px; width:288px; }
   #status h1 { font-size:15px; font-weight:650; margin-bottom:6px; }
   dl { display:grid; grid-template-columns:auto minmax(0,1fr); gap:2px 12px; }
   dt { color:var(--dim); } dt, dd { white-space:nowrap; } dd { overflow:hidden; text-overflow:ellipsis; text-align:right; font-variant-numeric:tabular-nums; }
-  .ok { color:var(--ok); } .bad { color:var(--bad); } .warm { color:var(--accent); }
+  #studio { display:block; margin-top:8px; padding-top:8px; border-top:1px solid var(--line); }
   #senses { top:12px; right:12px; width:280px; display:grid; grid-template-columns:minmax(0,1fr); gap:8px; }
   #senses figure { position:relative; }
   #cam { width:100%; aspect-ratio:4/3; background:#000; border-radius:6px; display:block; }
   #eye { width:76px; height:76px; border-radius:50%; background:#000; position:absolute; right:6px; bottom:6px; border:2px solid var(--line); }
-  .row { display:flex; justify-content:space-between; align-items:center; gap:8px; color:var(--dim); }
-  select { background:#2a2f38; color:var(--text); border:1px solid var(--line); border-radius:6px; padding:4px 6px; font:inherit; max-width:150px; }
   #controls { left:12px; right:12px; bottom:12px; margin:0 auto; width:fit-content; display:flex; gap:16px; align-items:center; }
   .stick { width:112px; height:112px; border-radius:50%; background:#262b34; border:1px solid var(--line); position:relative; touch-action:none; flex:none; cursor:grab; }
   .stick i { position:absolute; width:44px; height:44px; left:33px; top:33px; border-radius:50%; background:#566070; pointer-events:none; }
   .stick span { position:absolute; left:0; right:0; bottom:-1px; text-align:center; color:var(--dim); font-size:11px; pointer-events:none; }
   #buttons { display:grid; gap:6px; }
-  .group { display:flex; flex-wrap:wrap; gap:6px; }
-  button { background:#2a2f38; color:var(--text); border:1px solid var(--line); border-radius:7px; padding:6px 10px; font:inherit; cursor:pointer; touch-action:none; }
-  button:hover { background:#353c48; } button:focus-visible, select:focus-visible { outline:2px solid var(--accent); outline-offset:1px; }
   .pick { display:flex; gap:6px; min-width:0; } .pick select { min-width:0; flex:1; max-width:none; }
   #play { padding:0 9px; } #play svg { width:12px; height:12px; display:block; fill:currentColor; }
   #play .busy, #play:disabled .go { display:none; } #play:disabled .busy { display:inline; }
-  button:disabled { opacity:.55; cursor:default; }
-  button.on { background:#55431f; border-color:var(--accent); }
-  button.main { background:#3a4c3f; border-color:#58805f; } button.stop { background:#5a2b27; border-color:#8d443d; }
-  kbd { color:var(--dim); font:11px ui-monospace, monospace; margin-left:5px; }
-  #toast { left:50%; top:16px; transform:translateX(-50%); border-color:var(--accent); display:none; max-width:60vw; }
   #lost { inset:0; border:0; border-radius:0; display:none; place-content:center; text-align:center; background:#14161ad9; font-size:18px; z-index:5; }
   @media (max-width:1000px) { #controls { flex-wrap:wrap; justify-content:center; } }
   @media (max-width:680px) { #senses { width:196px; } #status { width:250px; font-size:12px; } #buttons { order:3; } button { padding:5px 7px; font-size:12px; } kbd { display:none; } }
@@ -70,6 +56,7 @@
     <dt data-t="tof" class="tof" hidden></dt><dd id="s-tof" class="tof" hidden></dd>
     <dt data-t="pad"></dt><dd id="s-pad"></dd>
   </dl>
+  <a id="studio" href="/sim/studio" data-t="studio"></a>
 </section>
 
 <section class="panel" id="senses">

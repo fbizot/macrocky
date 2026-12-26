@@ -28,7 +28,7 @@ from robot_state import write_state
 from serial_driver import DIR, ORDER, SerialServoDriver, to_servo
 from startup import sit_pose
 
-from . import language
+from . import language, studio
 from .camera import Camera
 from .esp32 import FIRMWARE_DT, VirtualEsp32
 from .screen import Eye
@@ -192,6 +192,22 @@ class VirtualServer(robot_server.HexapodServer):
                 "legs": [{"label": m[4], "x": m[0], "y": m[1], "deg": m[2]} for m in config.LEG_MOUNTS],
                 "coxa": config.COXA_LENGTH, "femur": config.FEMUR_LENGTH,
                 "obstacles": OBSTACLES, "room": ROOM_HALF_M})
+
+        @app.route("/sim/studio")
+        def sim_studio():
+            return send_from_directory(WEB_DIR, "studio.html", max_age=0)
+
+        @app.route("/sim/studio/meta")
+        def studio_meta():
+            return jsonify(studio.meta())
+
+        @app.route("/sim/studio/<any(pose, poses, gait):what>", methods=["POST"])
+        def studio_compute(what):
+            data = request.get_json(silent=True)
+            try:
+                return jsonify(getattr(studio, what)(data if isinstance(data, dict) else {}))
+            except ValueError as e:
+                return jsonify({"error": str(e)}), 400
 
         @self.sock.route("/sim/ws")
         def sim_ws(ws):

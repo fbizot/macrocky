@@ -6,7 +6,8 @@
 // gamepad. Frame: X = front, Y = left, Z = up, meters.
 import * as THREE from 'three';
 import { OrbitControls } from '/sim/web/vendor/OrbitControls.js';
-import { OBJLoader } from '/sim/web/vendor/OBJLoader.js';
+import { $, lang, startLanguage, t, toast } from '/sim/web/language.js';
+import { bend, buildRobot, light, mat, mesh as solid } from '/sim/web/rocky.js';
 
 const TEXT = {
   en: { title: 'Rocky, extended simulator', language: 'Language', speaks: 'Rocky will speak English the next time the Brain starts.', unsaved: 'Language not saved for Rocky: ', body: 'Body', brain: 'Brain', gait: 'Gait', height: 'Height', tilt: 'Tilt', slip: 'Foot slip', travel: 'Travelled',
@@ -17,7 +18,7 @@ const TEXT = {
     stand: 'Stand up / lie down', rocky: 'Hand over to Rocky', halt: 'STOP Rocky', back: 'Take control back', describe: 'Describe',
     estop: 'Emergency stop', arm: 'Re-arm', tripod: 'Tripod', tetrapod: 'Tetrapod', metachronal: 'Metachronal', crossing: 'Obstacle', turbo: 'Turbo',
     curious: 'Curious', stomp: 'Stomp', defensive: 'Defensive', p_height: 'Height', p_tilt: 'Tilt', p_yaw: 'Rotation', p_shift: 'Shift', skin: 'Eye',
-    high: 'High steps', pose0: 'Reset pose', hold: 'hold', not_standing: 'Rocky has to stand up first.', no_brain: 'The brain is not connected: start it with --robot.',
+    high: 'High steps', studio: 'Leg and gait studio', pose0: 'Reset pose', hold: 'hold', not_standing: 'Rocky has to stand up first.', no_brain: 'The brain is not connected: start it with --robot.',
     webcam_refused: 'Webcam not available: ', shutdown: 'Pi shutdown received. Ignored here: this computer stays on.', move_person: 'Double-click the floor to move the person.',
     emote: 'Emote', play: 'Play', playing: 'Playing…', emote_refused: 'Not now: Rocky must stand still, in the neutral pose (key 0).',
     emote_broken: 'This emote cannot be played: its file is damaged. Details in the terminal.', emote_rocky: 'Rocky is in control: take control back first.',
@@ -30,39 +31,16 @@ const TEXT = {
     stand: 'Se lever / se coucher', rocky: 'Donner la main à Rocky', halt: 'STOP Rocky', back: 'Reprendre la main', describe: 'Décrire',
     estop: 'Arrêt d’urgence', arm: 'Réarmer', tripod: 'Tripode', tetrapod: 'Tétrapode', metachronal: 'Métachronale', crossing: 'Obstacle', turbo: 'Turbo',
     curious: 'Curieux', stomp: 'Tape du pied', defensive: 'Défensif', p_height: 'Hauteur', p_tilt: 'Inclinaison', p_yaw: 'Rotation', p_shift: 'Translation', skin: 'Œil',
-    high: 'Pas hauts', pose0: 'Pose neutre', hold: 'maintenir', not_standing: 'Rocky doit d’abord se lever.', no_brain: 'Le Brain n’est pas connecté : lance-le avec --robot.',
+    high: 'Pas hauts', studio: 'Studio pattes et allures', pose0: 'Pose neutre', hold: 'maintenir', not_standing: 'Rocky doit d’abord se lever.', no_brain: 'Le Brain n’est pas connecté : lance-le avec --robot.',
     webcam_refused: 'Webcam indisponible : ', shutdown: 'Extinction du Pi reçue. Ignorée ici : cet ordinateur reste allumé.', move_person: 'Double-clique sur le sol pour déplacer la personne.',
     emote: 'Émote', play: 'Jouer', playing: 'En cours…', emote_refused: 'Pas maintenant : Rocky doit être immobile, en pose neutre (touche 0).',
     emote_broken: 'Cette émote ne peut pas être jouée : son fichier est abîmé. Détails dans le terminal.', emote_rocky: 'Rocky est aux commandes : reprends d’abord la main.',
     aggressive_stance: 'Posture agressive', curious_touch: 'Toucher curieux', defensive_aggressive: 'Pinces levées', foot_stomp: 'Pied impatient', pee: 'Comme un chien', wave: 'Salut' },
 };
-let lang = navigator.language.startsWith('fr') ? 'fr' : 'en';
-try { lang = (await (await fetch('/sim/language')).json()).language || lang; } catch (e) { /* the browser's language, then */ }
-const t = k => TEXT[lang][k];
-const $ = id => document.getElementById(id);
-function applyLanguage() {
-  document.documentElement.lang = $('lang').value = lang;
-  document.querySelectorAll('[data-t]').forEach(e => { e.textContent = t(e.dataset.t); });
-  document.querySelectorAll('[data-title]').forEach(e => { e.title = t(e.dataset.title); });
-  document.title = t('title');
+await startLanguage(TEXT, () => {
   for (const o of $('emote').options) o.textContent = t(o.value) || o.value;
   $('eye').alt = t('skin');
-}
-applyLanguage();
-// The pages, and Rocky himself: the brain reads this choice when it starts
-$('lang').onchange = async e => {
-  lang = e.target.value; applyLanguage(); e.target.blur();
-  try {
-    const r = await fetch('/sim/language', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ language: lang }) });
-    toast(r.ok ? t('speaks') : t('unsaved') + (await r.json()).error);
-  } catch (err) { toast(t('unsaved') + err.message); }
-};
-
-let toastTimer;
-function toast(text) {
-  $('toast').textContent = text; $('toast').style.display = 'block';
-  clearTimeout(toastTimer); toastTimer = setTimeout(() => { $('toast').style.display = 'none'; }, 5000);
-}
+});
 
 // ------------------------------------------------------------------ links
 // simWs: state, eye image, gamepad, camera images. robotWs: the robot's own
@@ -90,7 +68,6 @@ function connectRobot() {
 }
 
 // ------------------------------------------------------------------ scene
-THREE.Object3D.DEFAULT_UP.set(0, 0, 1);
 const scene = new THREE.Scene();
 scene.background = new THREE.Color('#c9d3da');
 const renderer = new THREE.WebGLRenderer({ canvas: $('view'), antialias: true });
@@ -105,22 +82,8 @@ orbit.minDistance = 0.25; orbit.maxDistance = 6;
 orbit.enableDamping = true;
 orbit.keys = {};
 
-scene.add(new THREE.HemisphereLight('#ffffff', '#8b8478', 1.7));
-const sun = new THREE.DirectionalLight('#fff3df', 2.2);
-sun.castShadow = true;
-sun.shadow.mapSize.set(2048, 2048);
-sun.shadow.camera.left = sun.shadow.camera.bottom = -0.7;
-sun.shadow.camera.right = sun.shadow.camera.top = 0.7;
-sun.shadow.camera.far = 6; sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.004;
-scene.add(sun, sun.target);
-
-const mat = (color, more = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.85, ...more });
-function mesh(geometry, material, x = 0, y = 0, z = 0, parent = scene) {
-  const m = new THREE.Mesh(geometry, material);
-  m.position.set(x, y, z); m.castShadow = m.receiveShadow = true;
-  parent.add(m);
-  return m;
-}
+const sun = light(scene);
+const mesh = (geometry, material, x = 0, y = 0, z = 0, parent = scene) => solid(geometry, material, x, y, z, parent);
 const upright = g => g.rotateX(Math.PI / 2);     // three.js cylinders stand along Y
 
 function buildRoom(info) {
@@ -155,7 +118,8 @@ function buildRoom(info) {
 
 // ------------------------------------------------------------------ robot
 let floor;
-const body = new THREE.Group(), joints = [], soles = [];
+const body = new THREE.Group();
+let joints = [];
 scene.add(body);
 const eyeCanvas = document.createElement('canvas');
 eyeCanvas.width = eyeCanvas.height = 240;
@@ -163,32 +127,6 @@ const eyeTex = new THREE.CanvasTexture(eyeCanvas);
 eyeTex.colorSpace = THREE.SRGBColorSpace;
 function drawEye() { eyeCanvas.getContext('2d').drawImage($('eye'), 0, 0, 240, 240); eyeTex.needsUpdate = true; }
 
-async function buildRobot(info) {
-  const loader = new OBJLoader();
-  const names = ['body_cad', 'coxa_L', 'coxa_R', 'femur_L', 'femur_R', 'tibia_L', 'tibia_R'];
-  const geo = Object.fromEntries(await Promise.all(names.map(async n => {
-    let g; (await loader.loadAsync(`/sim/mesh/${n}.obj`)).traverse(o => { if (o.isMesh) g = o.geometry; });
-    g.deleteAttribute('normal'); g.computeVertexNormals();     // not indexed: flat facets, like the print
-    return [n, g];
-  })));
-  const stone = mat('#8d7f6e'), dark = mat('#4c4a4b'), limb = mat('#a08f79');
-  mesh(geo.body_cad, stone, 0, 0, 0, body);
-  // Round screen: center and axes of body/cad/screen_support.py
-  const ax = new THREE.Vector3(0.88, -0.01, 0.47).normalize(), up = new THREE.Vector3(-ax.z, 0, ax.x);
-  const screen = new THREE.Mesh(new THREE.CircleGeometry(0.0172, 48), new THREE.MeshBasicMaterial({ map: eyeTex, toneMapped: false }));
-  screen.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(up.clone().cross(ax).normalize(), up.clone().normalize(), ax));
-  screen.position.set(0.0886, 0.0002, 0.0628).addScaledVector(up, 0.007).addScaledVector(ax, 0.0045);
-  body.add(screen);
-  for (const l of info.legs) {
-    const s = l.label[0];
-    const coxa = new THREE.Group(), femur = new THREE.Group(), tibia = new THREE.Group();
-    coxa.position.set(l.x / 1000, l.y / 1000, 0);
-    femur.position.x = info.coxa / 1000; tibia.position.x = info.femur / 1000;
-    body.add(coxa); coxa.add(femur); femur.add(tibia);
-    mesh(geo['coxa_' + s], dark, 0, 0, 0, coxa); mesh(geo['femur_' + s], limb, 0, 0, 0, femur); mesh(geo['tibia_' + s], limb, 0, 0, 0, tibia);
-    joints.push([coxa, femur, tibia, l.deg * Math.PI / 180]);
-  }
-}
 const quat = s => { const r = s.rot; return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().set(r[0], r[1], r[2], 0, r[3], r[4], r[5], 0, r[6], r[7], r[8], 0, 0, 0, 0, 1)); };
 
 function pose() {
@@ -198,10 +136,7 @@ function pose() {
   const mix = (a, b) => a + (b - a) * k;
   body.position.set(...S.pos.map((v, i) => mix(from.pos[i], v)));
   body.quaternion.slerpQuaternions(from.q, S.q, k);
-  joints.forEach(([coxa, femur, tibia, base], i) => {
-    const q = j => mix(from.joints[i * 3 + j], S.joints[i * 3 + j]);
-    coxa.rotation.z = base + q(0); femur.rotation.y = -q(1); tibia.rotation.y = -q(2);
-  });
+  bend(joints, j => mix(from.joints[j], S.joints[j]));
 }
 
 // ------------------------------------------------------------------ person and webcam
@@ -468,5 +403,5 @@ function draw() {
 const info = await (await fetch('/sim/scene')).json();
 buildRoom(info);
 connect(); connectRobot(); loadEmotes();
-await buildRobot(info);
+({ joints } = await buildRobot(info, body, new THREE.MeshBasicMaterial({ map: eyeTex, toneMapped: false })));
 draw();

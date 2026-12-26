@@ -20,7 +20,7 @@ hardware is simulated.
 
 | You want to | Use | Start |
 |---|---|---|
-| Tune a pose, a gait, joint limits | Original, web simulator | `python sim/server.py` |
+| Tune a pose or a gait | **Extended**, leg and gait studio, or the original web simulator | `python sim/run_extended.py`, page `/sim/studio`, or `python sim/server.py` |
 | Create an emote | Original, Emote Studio | `python sim/server.py`, page `/emote` |
 | Know if a pose holds with real gravity and servos | Original, PyBullet | `python sim/physics/run_pybullet.py` |
 | Test the remote, the brain, the camera, autonomy | **Extended** | `python sim/run_extended.py` |
@@ -80,6 +80,35 @@ page has no touch joysticks: on a phone, `/sim` held sideways has them.
 **The brain.** In `brain/settings.conf`, set `ROBOT_HOST=localhost`, then start
 the brain with `--robot`. When the page says "Brain: ready", press K.
 
+## Leg and gait studio
+
+Page <http://localhost:8000/sim/studio>, link in the status panel of `/sim`. Its
+Rocky is a separate model: the simulated robot does not move, and nothing is
+saved. All values are in mm and degrees.
+
+**Legs.** Click a leg and pull the arrows at its foot, or use the sliders (the
+green part is what the servos can do) or the exact position. Click the body to
+raise or lower it: the feet stay where they are. A leg that cannot follow turns
+red. Ctrl+Z (Cmd+Z on a Mac) undoes.
+
+**Gait.** The five gaits, wave and ripple included. Pull the arrow on the ground
+to choose the step and its direction; the other settings are sliders, green up to
+what Rocky allows himself (`robot/config.py`). Dots show the path of the feet,
+one per frame, red where a leg cannot follow; the time line shows those frames in
+red too. Space plays or pauses, the left and right arrows go frame by frame. Back
+on "Legs", the frame displayed becomes the pose.
+
+**Copy or paste angles.** The 18 angles of the pose displayed, in the format of
+the serial line (`S ...`). Paste one line to get a pose, several to play them.
+
+**Balance** is the distance between his center of mass and the edge of the area
+between his feet on the ground: at 0 he tips over. The masses are estimates. The
+stair step is a visual reference, like in the original simulator.
+
+Two differences with the original: gaits play at the real cadence (it plays them
+at half speed), and their swing has the outward excursion that the robot adds
+(`GAIT_RADIAL_AMPLITUDE_MM`).
+
 ## What he sees
 
 The 3D page makes the images of the robot's camera (port 8080). **Keep it
@@ -119,4 +148,4 @@ The webcam only works on `localhost`: a browser rule.
   to accept incoming connections when macOS asks.
 - **The page is black or slow**: it needs WebGL 2 (hardware acceleration on).
 
-Tests: `python -m pytest tests/test_sim_extended.py`.
+Tests: `python -m pytest tests/test_sim_extended.py tests/test_sim_studio.py`.
