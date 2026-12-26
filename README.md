@@ -406,8 +406,8 @@ The AI part is the more handmade one. Known rough edges:
   (the robot still walks with the gamepad). Weak wifi means lag, and the
   autonomy mode drops back to manual control if the PC goes silent.
 - **Windows first.** The author only ever ran and tested the brain on Windows;
-  this fork adds [the Mac](brain-mac/README.md), not tested on
-  a real one yet.
+  this fork adds [the Mac](brain-mac/README.md), tried on
+  one MacBook Pro (M1 Pro).
 - **Bluetooth is unstable when Rocky's voice plays on the robot.** The Pi
   3B+ Bluetooth chip crashed after a few minutes of continuous audio with the
   gamepad connected. That is why the speaker and the gamepad should not share
