@@ -24,7 +24,7 @@ _VIEW_RE = re.compile(
     r"cam[ée]ra|image|pouce|bravo|coucou|par là|là-bas|devant (toi|moi)|derrière (toi|moi)|autour de (toi|moi)|"
     r"à côté de (toi|moi)|sur la table|dans la pièce|dans ma main|dans mes mains|je tiens|je porte|porté?-je|lunettes|"
     r"habillée?|vêtements?|couleur|combien de (doigts|personnes)|on est combien|je ressemble|mon visage|"
-    r"mes cheveux|ma barbe|reconnais|reconna[iî]tre|c'est qui|présenter?|au-dessus|en dessous|à (gauche|droite)|où (est|sont|suis)|qui est (là|avec|devant)|"
+    r"mes cheveux|ma barbe|reconnais|reconna[iî]tre|c'est qui|présenter?|au-dessus|en dessous|(quoi|qui|il y a.*) à (gauche|droite)|où (est|sont|suis)|qui est (là|avec|devant)|"
     r"et (ça|ca|là|celui-là|celle-là)(?= *[?.!]|$)|"
     r"look|see|watch this|show|camera|picture|thumbs|over there|in front of|behind (you|me)|around (you|me)|"
     r"on the table|in the room|in my hands?|am i holding|wearing|glasses|colou?r|how many (fingers|people)|my (face|hair|beard)|"
@@ -75,6 +75,20 @@ def friend_name(text):
     """The name you give yourself, or None."""
     m = _FRIEND_RE.search(_clean(text))
     return m.group(1) if m and m.group(1).lower() not in _NOT_NAMES else None
+
+
+_KNOWN_RE = re.compile(r"\b(?:name is|named|called|new name:|s'appelle|s'appellent) " + _NAME)
+
+
+def hotwords(first, mem, limit=6):
+    """Words for Whisper to favor: his name, then the names in memory (names
+    are what it mishears most)."""
+    names = [first] if first else []
+    for f in reversed(mem.facts if mem else []):
+        for n in _KNOWN_RE.findall(_clean(f["fact"])):
+            if n not in names and len(names) <= limit:
+                names.append(n)
+    return ", ".join(names)
 
 
 def store(mem, text):

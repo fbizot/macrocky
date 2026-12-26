@@ -5,6 +5,7 @@
 whisper_mlx.py -- Speech recognition on the GPU of a Mac, through MLX.
 """
 import concurrent.futures
+import os
 import types
 
 import accel
@@ -13,7 +14,24 @@ import accel
 MLX_WHISPER = {"tiny": "mlx-community/whisper-tiny-mlx", "base": "mlx-community/whisper-base-mlx",
                "small": "mlx-community/whisper-small-mlx", "medium": "mlx-community/whisper-medium-mlx-8bit",
                "large-v3": "mlx-community/whisper-large-v3-mlx",
-               "large-v3-turbo": "mlx-community/whisper-large-v3-turbo", "turbo": "mlx-community/whisper-turbo"}
+               "turbo": "mlx-community/whisper-large-v3-turbo-8bit",   # 0.9 GB, large-v3 with a light decoder
+               "large-v3-turbo": "mlx-community/whisper-large-v3-turbo"}
+
+
+def _folder(repo):
+    """Folder of the weights, downloaded the first time. Some repositories
+    name them model.safetensors, which mlx-whisper does not look for."""
+    if os.path.isdir(repo):
+        return repo
+    from huggingface_hub import snapshot_download
+    try:
+        folder = snapshot_download(repo, local_files_only=True)   # (no network needed once there)
+    except Exception:  # noqa: BLE001 -- not downloaded yet
+        folder = snapshot_download(repo)
+    named, wanted = (os.path.join(folder, n) for n in ("model.safetensors", "weights.safetensors"))
+    if os.path.exists(named) and not os.path.exists(wanted) and not os.path.exists(os.path.join(folder, "weights.npz")):
+        os.symlink("model.safetensors", wanted)
+    return folder
 
 
 class MlxWhisper:
@@ -26,6 +44,7 @@ class MlxWhisper:
 
     def __init__(self, name="small"):
         self.repo = MLX_WHISPER.get(name, name)
+        self.folder = None
         self._pool = concurrent.futures.ThreadPoolExecutor(1, thread_name_prefix="mlx-whisper")
 
     def transcribe(self, audio, language=None, condition_on_previous_text=False, word_timestamps=False,
@@ -38,8 +57,9 @@ class MlxWhisper:
     def _run(self, audio, language, condition, words, hotwords):
         import mlx.core as mx
         import mlx_whisper
+        self.folder = self.folder or _folder(self.repo)
         mx.set_cache_limit(accel.MLX_CACHE_MB * 2 ** 20)
-        r = mlx_whisper.transcribe(audio, path_or_hf_repo=self.repo, language=language, verbose=None,
+        r = mlx_whisper.transcribe(audio, path_or_hf_repo=self.folder, language=language, verbose=None,
                                    condition_on_previous_text=condition, word_timestamps=words,
                                    initial_prompt=hotwords)
         segments = [types.SimpleNamespace(

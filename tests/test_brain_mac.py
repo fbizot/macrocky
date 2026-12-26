@@ -68,8 +68,9 @@ def test_mlx_whisper_single_thread(monkeypatch):
     whisper.transcribe = transcribe
     for name, mod in (("mlx", mlx), ("mlx.core", core), ("mlx_whisper", whisper)):
         monkeypatch.setitem(sys.modules, name, mod)
-    from whisper_mlx import MlxWhisper
-    w = MlxWhisper("small")
+    import whisper_mlx
+    monkeypatch.setattr(whisper_mlx, "_folder", lambda repo: repo)   # no download
+    w = whisper_mlx.MlxWhisper("small")
     results = []
     threads = [threading.Thread(target=lambda: results.append(w.transcribe(
         np.zeros(16000, np.float32), language="fr", beam_size=1, hotwords="Rocky", word_timestamps=True)))

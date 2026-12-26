@@ -25,7 +25,7 @@ def test_needs_the_camera(text):
 @pytest.mark.parametrize("text", [
     "Et toi, comment tu t'appelles ?", "Est-ce que je peux te donner un autre nom ?", "Bonjour Rocky, moi c'est Camille.",
     "Combien font sept plus cinq ?", "Raconte-moi d'où tu viens.", "Comment s'appelle mon chat ?", "On verra demain.",
-    "Donc toi, c'est quoi ton nouveau prénom ?", "C'est quoi une étoile ?", "What is a star?",
+    "Donc toi, c'est quoi ton nouveau prénom ?", "C'est quoi une étoile ?", "What is a star?", "Tu peux tourner à droite ?",
     "Tu veux qu'on te présente d'autres jouets ?", "What is your name?", "I see, thank you."])
 def test_does_not_need_the_camera(text):
     assert not understand.wants_view(text)
@@ -70,3 +70,10 @@ def test_remember_word_for_word(mem):
     understand.store(mem, "Je veux t'appeler Caillou.")
     assert facts(mem) == ["Friend asked to remember: mon chat s'appelle Pixel",
                           "Friend asked to remember: je tiens un magasin", "Friend gave Rocky a new name: Caillou"]
+
+
+def test_names_for_whisper(mem):
+    assert understand.hotwords("Rocky", mem) == understand.hotwords("Rocky", None) == "Rocky"
+    understand.store(mem, "Moi c'est Camille.")
+    understand.store(mem, "Retiens que mon chat s'appelle Pixel.")
+    assert understand.hotwords("Rocky", mem) == "Rocky, Pixel, Camille"

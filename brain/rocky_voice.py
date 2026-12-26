@@ -849,6 +849,9 @@ def main():
         import re
         names = [m.group(1) for f in mem.facts for m in [re.search(r"Friend's name is (\w+)", f["fact"])] if m]
         friend_name = names[-1] if names else None
+    own_hotwords = args.hotwords   # then with the names he remembers
+    if own_hotwords:
+        args.hotwords = understand.hotwords(own_hotwords, mem)
     # Your voice (see voice_id.py): on the CPU, ~30 ms per sentence, during transcription
     voicebook = None
     if not args.no_memory and feat.on("known_voice"):
@@ -3347,6 +3350,8 @@ def main():
                         moment("souvenir", fact)
                         if fact.startswith(understand.FRIEND_FACT):
                             friend_name = fact[len(understand.FRIEND_FACT):]
+                    if own_hotwords and state["stored"]:
+                        args.hotwords = understand.hotwords(own_hotwords, mem)
                 state["move_request"] = None
                 state["last_user"] = time.time()   # no longer ignored: impatience restarts from zero
                 waited = end_wait("tu lui parles") if state["waiting"] else None
