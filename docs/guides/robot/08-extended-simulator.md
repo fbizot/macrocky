@@ -68,6 +68,11 @@ The other keys are written on the buttons. A gamepad plugged into or paired
 with the computer works too: press one of its buttons with the page in front.
 Buttons are read by position, with the Nintendo names of `pad_mapping.py`.
 
+**Emotes.** Pick one in the list and press **Play**. The list is the content of
+`robot/emotes/`: an emote saved in the Emote Studio shows up when you come back
+to the page. As on the robot, he must stand still in the neutral pose, and the
+emote is played once, starting from the pose he is in.
+
 **The remote.** The robot's own page is at <http://localhost:8000/>. From a
 phone, start with `--lan` and open the address printed in the terminal. That
 page has no touch joysticks: on a phone, `/sim` held sideways has them.

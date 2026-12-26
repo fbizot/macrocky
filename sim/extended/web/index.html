@@ -32,6 +32,7 @@
   .group { display:flex; flex-wrap:wrap; gap:6px; }
   button { background:#2a2f38; color:var(--text); border:1px solid var(--line); border-radius:7px; padding:6px 10px; font:inherit; cursor:pointer; touch-action:none; }
   button:hover { background:#353c48; } button:focus-visible, select:focus-visible { outline:2px solid var(--accent); outline-offset:1px; }
+  button:disabled { opacity:.55; cursor:default; }
   button.on { background:#55431f; border-color:var(--accent); }
   button.main { background:#3a4c3f; border-color:#58805f; } button.stop { background:#5a2b27; border-color:#8d443d; }
   kbd { color:var(--dim); font:11px ui-monospace, monospace; margin-left:5px; }
@@ -74,6 +75,8 @@
     <select id="source"><option value="room" data-t="cam_room"></option><option value="webcam" data-t="cam_webcam"></option></select></label>
   <label class="row"><span data-t="person"></span>
     <select id="person"><option value="none" data-t="p_none"></option><option value="figure" data-t="p_figure"></option><option value="webcam" data-t="p_webcam"></option></select></label>
+  <label class="row"><span data-t="emote"></span><select id="emote"></select></label>
+  <div class="group"><button id="play" class="main" data-t="play"></button></div>
   <div class="group"><button id="follow" class="on" data-t="follow"></button><button id="reset" data-t="reset"></button></div>
 </section>
 

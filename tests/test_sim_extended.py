@@ -202,6 +202,31 @@ def test_camera_stream_is_not_readable_by_other_sites(sim):
         server.shutdown()
 
 
+def test_emote_from_the_page(sim, monkeypatch):
+    calls = []
+    monkeypatch.setattr(sim.robot, "play_emote", lambda name: (calls.append(name), time.sleep(0.25 if len(calls) == 2 else 0)))
+    assert "wave" in sim.emotes()
+    sim.play_emote("../../robot/config")
+    assert sim.emote is None and calls == []
+    sim.play_emote("wave")                         # first try refused (lock taken), second one played
+    assert sim.state(None)["emote"] == "wave"
+    sim.play_emote("pee")                          # one at a time
+    for _ in range(100):
+        if sim.emote is None:
+            break
+        time.sleep(0.02)
+    assert calls == ["wave", "wave"] and sim.notices == {}
+
+
+def test_emote_refused_when_he_is_lying(sim):
+    sim.play_emote("wave")
+    for _ in range(100):
+        if sim.emote is None:
+            break
+        time.sleep(0.02)
+    assert sim.notices == {"emote_refused": 1}
+
+
 def test_control_loop_is_not_shown_as_a_move(sim):
     """It takes the driver lock 50 times per second: the page must not flicker to "moving"."""
     lock = sim.robot._driver_busy

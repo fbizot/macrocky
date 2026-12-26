@@ -182,6 +182,10 @@ class VirtualServer(robot_server.HexapodServer):
                     return jsonify({"error": str(e)}), 500
             return jsonify({"language": language.read()})
 
+        @app.route("/sim/emotes")
+        def sim_emotes():
+            return jsonify({"names": sim.emotes()})
+
         @app.route("/sim/scene")
         def sim_scene():
             return jsonify({
@@ -218,6 +222,7 @@ class Simulator:
         self.server = VirtualServer(self.robot, self)
         self.pages = []                        # the first one films for the camera
         self.notices = {}
+        self.emote = None                      # name of the emote started from the page, while it plays
         self.late_ms = 0.0
 
     # ------------------------------------------------------------ running
@@ -256,6 +261,35 @@ class Simulator:
     def notice(self, name):
         self.notices[name] = self.notices.get(name, 0) + 1
 
+    # ------------------------------------------------------------ emotes
+
+    def emotes(self):
+        """Names of robot/emotes/*.json, read again each time: the Emote Studio writes there."""
+        return sorted(f[:-5] for f in os.listdir(os.path.join(self.robot_dir, "emotes")) if f.endswith(".json"))
+
+    def play_emote(self, name):
+        """Played once by the robot's own player, with its own guards (standing, still, neutral)."""
+        if self.emote or name not in self.emotes():
+            return
+        self.emote = name
+
+        def run():
+            try:
+                for _ in range(10):
+                    start = time.monotonic()
+                    self.robot.play_emote(name)
+                    # Back at once: the control loop had the driver lock just then (or a guard refused)
+                    if time.monotonic() - start > 0.2:
+                        return
+                    time.sleep(0.007)
+                self.notice("emote_refused")
+            except (OSError, ValueError, KeyError, TypeError, IndexError) as e:
+                print(f"[SIM] Emote '{name}' cannot be played: {e!r}")
+                self.notice("emote_broken")
+            finally:
+                self.emote = None
+        threading.Thread(target=run, daemon=True).start()
+
     # ------------------------------------------------------------ 3D page
 
     def state(self, page):
@@ -265,7 +299,7 @@ class Simulator:
         s.update({
             "type": "state", "standing": r.standing, "walking": r.walking, "gait": r.gait, "mode": r.modes.mode,
             "armed": r.modes.armed, "busy": r._driver_busy.moving(), "brain": a.rocky_alive(), "autonomous": a.active,
-            "high_step": r.high_step_test,
+            "high_step": r.high_step_test, "emote": self.emote,
             "halt": a.halt_seq, "tof": self.world.tof_mm() if self.tof_fitted else None, "tof_fitted": self.tof_fitted,
             "obstacle": a.tof.status()["obstacle"], "speaker": self.speaker.connected,
             "voice": round(self.speaker.level, 2), "viewers": self.camera.clients, "frames": self.esp32.frames,
@@ -314,6 +348,8 @@ class Simulator:
             self.pad.sticks(ws, d)
         elif kind == "button":
             self.pad.button(d.get("name"), bool(d.get("down")))
+        elif kind == "emote":
+            self.play_emote(d.get("name"))
         elif kind == "reset":
             with self.world_lock:
                 self.world.reset()

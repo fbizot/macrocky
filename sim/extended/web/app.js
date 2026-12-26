@@ -18,7 +18,10 @@ const TEXT = {
     estop: 'Emergency stop', arm: 'Re-arm', tripod: 'Tripod', tetrapod: 'Tetrapod', metachronal: 'Metachronal', crossing: 'Obstacle', turbo: 'Turbo',
     curious: 'Curious', stomp: 'Stomp', defensive: 'Defensive', p_height: 'Height', p_tilt: 'Tilt', p_yaw: 'Rotation', p_shift: 'Shift', skin: 'Eye',
     high: 'High steps', pose0: 'Reset pose', hold: 'hold', not_standing: 'Rocky has to stand up first.', no_brain: 'The brain is not connected: start it with --robot.',
-    webcam_refused: 'Webcam not available: ', shutdown: 'Pi shutdown received. Ignored here: this computer stays on.', move_person: 'Double-click the floor to move the person.' },
+    webcam_refused: 'Webcam not available: ', shutdown: 'Pi shutdown received. Ignored here: this computer stays on.', move_person: 'Double-click the floor to move the person.',
+    emote: 'Emote', play: 'Play', playing: 'Playing…', emote_refused: 'Not now: Rocky must stand still, in the neutral pose (key 0).',
+    emote_broken: 'This emote cannot be played: its file is damaged. Details in the terminal.', emote_rocky: 'Rocky is in control: take control back first.',
+    aggressive_stance: 'Aggressive stance', curious_touch: 'Curious touch', defensive_aggressive: 'Defence with pincers', foot_stomp: 'Impatient foot', pee: 'Like a dog', wave: 'Wave' },
   fr: { title: 'Rocky, simulateur étendu', language: 'Langue', speaks: 'Rocky parlera français au prochain démarrage du Brain.', unsaved: 'Langue non enregistrée pour Rocky : ', body: 'Corps', brain: 'Brain', gait: 'Allure', height: 'Hauteur', tilt: 'Inclinaison', slip: 'Glisse des pieds', travel: 'Parcouru',
     tof: 'Capteur de distance', pad: 'Manette', camera: 'Caméra', cam_room: 'Pièce 3D', cam_webcam: 'Webcam', person: 'Dans la pièce', p_none: 'personne',
     p_figure: 'Silhouette', p_webcam: 'Toi (webcam)', follow: 'Suivre', reset: 'Retour au centre', walk: 'marcher', turn: 'tourner',
@@ -28,7 +31,10 @@ const TEXT = {
     estop: 'Arrêt d’urgence', arm: 'Réarmer', tripod: 'Tripode', tetrapod: 'Tétrapode', metachronal: 'Métachronale', crossing: 'Obstacle', turbo: 'Turbo',
     curious: 'Curieux', stomp: 'Tape du pied', defensive: 'Défensif', p_height: 'Hauteur', p_tilt: 'Inclinaison', p_yaw: 'Rotation', p_shift: 'Translation', skin: 'Œil',
     high: 'Pas hauts', pose0: 'Pose neutre', hold: 'maintenir', not_standing: 'Rocky doit d’abord se lever.', no_brain: 'Le Brain n’est pas connecté : lance-le avec --robot.',
-    webcam_refused: 'Webcam indisponible : ', shutdown: 'Extinction du Pi reçue. Ignorée ici : cet ordinateur reste allumé.', move_person: 'Double-clique sur le sol pour déplacer la personne.' },
+    webcam_refused: 'Webcam indisponible : ', shutdown: 'Extinction du Pi reçue. Ignorée ici : cet ordinateur reste allumé.', move_person: 'Double-clique sur le sol pour déplacer la personne.',
+    emote: 'Émote', play: 'Jouer', playing: 'En cours…', emote_refused: 'Pas maintenant : Rocky doit être immobile, en pose neutre (touche 0).',
+    emote_broken: 'Cette émote ne peut pas être jouée : son fichier est abîmé. Détails dans le terminal.', emote_rocky: 'Rocky est aux commandes : reprends d’abord la main.',
+    aggressive_stance: 'Posture agressive', curious_touch: 'Toucher curieux', defensive_aggressive: 'Défense avec pinces', foot_stomp: 'Pied impatient', pee: 'Comme un chien', wave: 'Salut' },
 };
 let lang = navigator.language.startsWith('fr') ? 'fr' : 'en';
 try { lang = (await (await fetch('/sim/language')).json()).language || lang; } catch (e) { /* the browser's language, then */ }
@@ -39,6 +45,7 @@ function applyLanguage() {
   document.querySelectorAll('[data-t]').forEach(e => { e.textContent = t(e.dataset.t); });
   document.querySelectorAll('[data-title]').forEach(e => { e.title = t(e.dataset.title); });
   document.title = t('title');
+  for (const o of $('emote').options) o.textContent = t(o.value) || o.value;
   $('eye').alt = t('skin');
 }
 applyLanguage();
@@ -389,6 +396,25 @@ setInterval(() => {
   sentAt = now; sentZero = zero;
 }, 16);
 
+// ------------------------------------------------------------------ emotes
+// robot/emotes/, where the Emote Studio saves: read again when this page comes back in front
+async function loadEmotes() {
+  let names;
+  try { names = (await (await fetch('/sim/emotes')).json()).names; } catch (e) { return; }
+  const select = $('emote'), was = select.value;
+  if (names.join() === [...select.options].map(o => o.value).join()) return;
+  select.replaceChildren(...names.map(n => new Option(t(n) || n, n)));
+  if (names.includes(was)) select.value = was;
+}
+addEventListener('focus', loadEmotes);
+$('emote').onpointerdown = loadEmotes;
+$('emote').onchange = e => e.target.blur();
+$('play').onclick = e => {
+  e.currentTarget.blur();
+  if (!S || !$('emote').value) return;
+  if (S.autonomous) toast(t('emote_rocky')); else if (!S.standing) toast(t('not_standing')); else sim({ type: 'emote', name: $('emote').value });
+};
+
 // ------------------------------------------------------------------ status
 let seen = null, following = true;
 $('follow').onclick = e => { following = !following; e.currentTarget.classList.toggle('on', following); };
@@ -418,8 +444,9 @@ function onState(s) {
   $('b-estop').firstChild.textContent = t(s.armed ? 'estop' : 'arm');
   $('b-high').classList.toggle('on', s.high_step);
   document.querySelectorAll('[data-gait]').forEach(b => b.classList.toggle('on', b.dataset.gait === s.gait));
-  if (seen !== null && (s.notices.shutdown || 0) > seen) toast(t('shutdown'));
-  seen = s.notices.shutdown || 0;
+  $('play').disabled = !!s.emote; $('play').textContent = t(s.emote ? 'playing' : 'play');
+  if (seen) for (const n of ['shutdown', 'emote_refused', 'emote_broken']) if ((s.notices[n] || 0) > (seen[n] || 0)) toast(t(n));
+  seen = { ...s.notices };
 }
 
 function draw() {
@@ -440,6 +467,6 @@ function draw() {
 
 const info = await (await fetch('/sim/scene')).json();
 buildRoom(info);
-connect(); connectRobot();
+connect(); connectRobot(); loadEmotes();
 await buildRobot(info);
 draw();
