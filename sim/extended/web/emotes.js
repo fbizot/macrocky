@@ -180,7 +180,7 @@ const THUMB = [192, 120], snap = new THREE.PerspectiveCamera(24, THUMB[0] / THUM
 snap.position.set(1.05, 0.95, 0.75); snap.lookAt(0, 0, 0.1);
 /** One late thumbnail at a time, in a corner of the canvas before the picture is drawn over it. */
 function thumbnail() {
-  const i = keys.findIndex((k, n) => k && $('cards').children[n]?.seen !== k.joints.join());
+  const i = keys.findIndex((k, n) => $('cards').children[n] && $('cards').children[n].seen !== k.joints.join());      // fewer cards than keys: a pose was just deleted
   if (i < 0 || !cur || live) return;
   const card = $('cards').children[i], ratio = renderer.getPixelRatio(), [w, h] = THUMB, d = keys[i];
   const hidden = [ground.group, pull.getHelper(), ...ghosts.map(g => g.group)].map(o => [o, o.visible]);
