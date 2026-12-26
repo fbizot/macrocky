@@ -3354,7 +3354,7 @@ def main():
                 if wake.for_other_assistant(user_text):
                     print("[mic] said to another assistant (OK Google...) -- no reply")
                     continue
-                heard = user_text   # with his name in it
+                full_text = user_text   # with his name in it
                 called, rest = wake.split_wake(user_text)
                 if standby and not called:
                     print("[veille] pas appele -- ignore (dis \"Rocky\")")
@@ -3379,7 +3379,7 @@ def main():
                             or any(w in user_text.lower() for w in LOOK_WORDS))
                 state["question"] = user_text != CALL_PROMPT and understand.is_question(user_text)
                 state["stored"] = []
-                new_name = naming.new_name(heard) if user_text != CALL_PROMPT else None
+                new_name = naming.new_name(full_text) if user_text != CALL_PROMPT else None
                 if new_name and new_name != own_name["now"]:
                     rename(new_name)
                     if own_hotwords:
