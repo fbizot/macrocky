@@ -73,7 +73,6 @@ class Tee(io.TextIOBase):
 
 def synth(texts_langs, speaker_wav):
     import librosa
-    import torch
     xtts = vc.load_xtts()
     gpt, spk, _ = vc.load_voice(xtts, speaker_wav)
 
@@ -85,7 +84,7 @@ def synth(texts_langs, speaker_wav):
                             orig_sr=vc.TTS_RATE, target_sr=vc.MIC_RATE).astype(np.float32) * 0.5
            for t, lang in texts_langs]
     del xtts
-    torch.cuda.empty_cache()
+    vc.accel.empty_cache()
     return out
 
 
@@ -105,8 +104,8 @@ def synthetic_music(seconds):
 
 
 def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--model", default="gemma4-12b-nodraft")
+    ap = argparse.ArgumentParser(allow_abbrev=False)   # otherwise --mode is read as --model
+    ap.add_argument("--model", default=vc.accel.MAC_LLM if vc.accel.IS_MAC else "gemma4-12b-nodraft")
     args, extra_args = ap.parse_known_args()   # the rest is passed to rocky_voice.py (e.g. --early-silence 0)
 
     import memory
@@ -115,17 +114,19 @@ def main():
     # Voice of the synthetic "you": your recorded voice if it exists. "Rocky"
     # is said in English lines: the French synthetic voice pronounces it too
     # badly for Whisper (measured), your real voice does not have that issue.
-    speaker = next(p for p in (
+    speaker = next((p for p in (
         os.path.join(SCRIPT_DIR, "my_voice.wav"),
-        rv.CLONED_VOICE) if os.path.exists(p))
+        rv.CLONED_VOICE) if os.path.exists(p)), rv.ROCKY_VOICE)
     lines = [("Il fait beau aujourd'hui, je pense aller courir.", "fr"), ("Hey Rocky, what do you see?", "en"),
-             ("Hey Rocky, come to me.", "en"), ("Hey Rocky, stop.", "en")]
+             ("Hey Rocky, come to me.", "en"), ("Hey Rocky, stop.", "en"),
+             ("Hey Rocky, your new name is Max.", "en"), ("Hey Max, what is your name?", "en")]
     print("[check] synthesizing the fake microphone lines (in memory, nothing is played)...")
-    unnamed, named, come, stop = synth(lines, speaker)
+    unnamed, named, come, stop, rename, renamed = synth(lines, speaker)
     sr = vc.MIC_RATE
     gap = lambda s: np.zeros(int(sr * s), np.float32)   # noqa: E731
     # 16s after "what do you see": its reply (2 sentences, ~9s of speech) covered "come to me" at 10s
-    signal = np.concatenate([gap(2), unnamed, gap(4), named, gap(16), come, gap(12), stop, gap(6),
+    signal = np.concatenate([gap(2), unnamed, gap(4), named, gap(16), come, gap(12), stop, gap(12),
+                             rename, gap(14), renamed, gap(14),
                              synthetic_music(rv.MUSIC_COMMENT_MIN_S + 18), gap(16)])   # margin: late detection
     signal += np.random.default_rng(1).normal(0, 0.003, len(signal)).astype(np.float32)
     signal = np.concatenate([signal, gap((-len(signal)) % vc.VAD_FRAME / sr)]).reshape(-1, vc.VAD_FRAME)
@@ -149,6 +150,7 @@ def main():
     vc.Player = SilentPlayer
     vc.mic_frames = fake_mic_frames
     rv.RockyMemory = lambda: memory.RockyMemory(os.path.join(tmp, "memory", "rocky_memory.json"))
+    rv.brain_settings.save = lambda *a, **k: None   # never the real settings.conf
     rv.MOVE_LOG_DIR = os.path.join(tmp, "moves")
     import faces
     real_book = faces.FaceBook
@@ -186,6 +188,10 @@ def main():
          and out.index("[come] fin (STOP dit)") < out.rindex("[rocky]")),
         ("\"come to me\" starts before its reply",
          "[come] debut" in out and out.index("[come] debut") < out.index("[rocky]", out.index("come to me"))),
+        ("a new name said out loud is taken", "-> Max" in out),
+        ("... and he gives it when asked", "Max" in " ".join(
+            line for line in out[out.find("is your name?"):].split("[latency]")[0].splitlines() if "[rocky]" in line)
+         and "is your name?" in out),
         ("the music is recognized", "[musique] musique !" in out),
         ("it dances (dry run)", "rocky_dance" in out),
         ("a word when the music stops", "[musique] finie -- Rocky commente" in out),

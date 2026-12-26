@@ -51,3 +51,6 @@ robot/display/screens/live/
 
 # Extended simulator: your own leg and gait configurations
 sim/extended/configurations.json*
+
+# Brain on a Mac
+brain-mac/.venv/

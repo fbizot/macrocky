@@ -39,8 +39,10 @@ import requests
 
 import faces
 import llm
+import naming
 import rocky_moves as moves
 import rocky_voice as rv
+import understand
 import voice_core as vc
 import voice_id
 from hexapod_link import HexapodLink
@@ -100,18 +102,19 @@ def jpeg_b64(path, max_side=640):
     return base64.b64encode(cv2.imencode(".jpg", f, [cv2.IMWRITE_JPEG_QUALITY, 85])[1].tobytes()).decode()
 
 
-def run(scenario, images, lang, model, out):
+def run(scenario, images, lang, model, out, asked_only=False, own_name="Rocky"):
     system = open(rv.SYSTEM_PROMPT_PATH, encoding="utf-8").read()
     if lang == "fr":
         system += "\n\n" + FRENCH_OVERRIDE
     system += "\n\n" + open(rv.BODY_PROMPT_PATH, encoding="utf-8").read()
     system += "\n\n" + RockyMemory().prompt_section()
+    system = naming.named_prompt(system, own_name)
     messages = [{"role": "system", "content": system}]
     # Faces: same as rocky_voice (read only, nothing is learned here)
     book = faces.FaceBook() if faces.available() else None
     names = [m.group(1) for f in RockyMemory().facts for m in [re.search(r"Friend's name is (\w+)", f["fact"])] if m]
     friend = names[-1] if names else None
-    extra = {"think": False} if model.startswith(("qwen3", "gemma4")) else None
+    extra = {"think": False} if llm.thinks(model) else None
     options = {"num_ctx": 4096}
     recent = collections.deque(maxlen=rv.RECENT_REPLIES)
     since_q = rv.QUESTION_EVERY
@@ -123,6 +126,8 @@ def run(scenario, images, lang, model, out):
     alter_ego = False   # "real Rocky" (as in rocky_voice: your words turn it on and off)
     for turn in scenario:
         who, image = turn["who"], turn.get("image")
+        if asked_only and who == "toi" and not understand.wants_view(turn["text"]):
+            image = None   # same as rocky_voice --vision asked
         content = turn["text"] if who == "toi" else PROMPTS[who]
         out(f"\n[{who}]" + (f" (image: {image})" if image else "") + (f" {content}" if who == "toi" else ""))
         msg = {"role": "user", "content": content}
@@ -167,15 +172,19 @@ def run(scenario, images, lang, model, out):
                 accepted.append(name)
 
         allow_q = since_q >= rv.QUESTION_EVERY or who in ("ennui", "musique") or content.endswith(rv.DUMB_NOTE)
+        t0, first_s = time.time(), None
         for attempt in range(2):
             said, raw, asked = [], [], False
             for s in vc.stream_sentences(model, messages, 8, 200, min_chars=50, first_min_chars=rv.FIRST_MIN_CHARS,
                                          extra=extra, options=options,
                                          on_tag=on_tag):
                 raw.append(s)
+                first_s = first_s or time.time() - t0
                 past = [] if retake else list(recent)   # same as rocky_voice.speech_filter(repeats=...)
-                o = drop_repeats(limit_emphasis(rocky_line(s, True, lang), past, said, rhyme=rhymes_with_bien(friend)),
-                                 past + said)
+                o = limit_emphasis(rocky_line(s, True, lang), past, said, rhyme=rhymes_with_bien(friend))
+                if who == "toi" and understand.is_question(content):
+                    past = []   # same as rocky_voice.speech_filter(answering=...)
+                o = drop_repeats(o, past + said)
                 o = drop_stale(o, past, said)
                 o, asked = one_question(o, asked, allow_q or ("point" in accepted and since_q >= 1), bool(said))
                 if o:
@@ -228,6 +237,8 @@ def run(scenario, images, lang, model, out):
                                                              if move == "look_around" else "turns that way"))
             else:
                 accepted.append("no finger pointing seen")
+        if first_s:
+            out(f"  first sentence after {first_s:.1f}s, reply complete after {time.time() - t0:.1f}s")
         if tags or accepted:
             out(f"  commands: {' '.join(tags) or '-'}" + (f"  -> {', '.join(accepted)}" if accepted else ""))
         text = " ".join(said)
@@ -250,6 +261,10 @@ def main():
     ap.add_argument("--mode", choices=["fr", "en", "both"], default="both", help="Rocky's language")
     ap.add_argument("--model", default="gemma4-12b-nodraft")
     ap.add_argument("--repeat", type=int, default=1, help="replay N times (the LLM varies from one run to the next)")
+    ap.add_argument("--vision", choices=["asked", "always"], default="asked" if vc.accel.IS_MAC else "always",
+                    help="asked: a line gets its image only if its words need it (like rocky_voice)")
+    ap.add_argument("--name", default=rv.ROBOT_NAME, help="the name he goes by (default: ROCKY_NAME, else Rocky)")
+    ap.add_argument("--no-images", action="store_true", help="same lines, without the images (does the image mislead it?)")
     ap.add_argument("--fetch", action="store_true", help="download the scenarios' Wikimedia images")
     ap.add_argument("--llm", choices=["ollama", "llamacpp"], default="llamacpp", help="see llm.py (llamacpp: like Rocky)")
     args = ap.parse_args()
@@ -260,6 +275,9 @@ def main():
             return
     with open(args.scenario, encoding="utf-8-sig") as f:
         scenario = json.load(f)
+    if args.no_images:
+        for turn in scenario:
+            turn.pop("image", None)
     missing = sorted({t["image"] for t in scenario if t.get("image")
                       and not os.path.exists(image_path(images[t["image"]], t["image"]))})
     if missing:
@@ -287,7 +305,7 @@ def run_all(args, scenario, images, name):
                     f.write(line + "\n")
                     f.flush()
                 out(f"=== {name} -- Rocky in {lang} -- {args.model} ({args.llm}) -- run {k + 1}/{args.repeat}")
-                run(scenario, images, lang, args.model, out)
+                run(scenario, images, lang, args.model, out, args.vision == "asked", args.name)
             print(f"-> {path}")
 
 
