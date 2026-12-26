@@ -73,16 +73,19 @@ def main():
                     help="LLM: light (default), standard, large, or any model (see accel.py)")
     ap.add_argument("--whisper-model", default=default_whisper(), help="Whisper (default: Rocky's)")
     ap.add_argument("--all-voices", action="store_true", help="also XTTS through PyTorch, on the GPU and on the CPU")
+    ap.add_argument("--light-voice", action="store_true", help="the light voice (Piper) instead of XTTS-v2")
     ap.add_argument("--no-llm", action="store_true")
     args = ap.parse_args()
     results = {"machine": platform.machine(), "system": platform.platform(), "torch": vc.torch.__version__}
     print(f"{platform.platform()}, memory: {memory()}")
 
-    print("\n--- Voice (XTTS-v2)")
+    print(f"\n--- Voice ({'Piper' if args.light_voice else 'XTTS-v2'})")
     gpu = vc.accel.torch_device()
     setups = [("mlx", True)] if has_mlx() else [(gpu, gpu != "cpu")]
     if args.all_voices:   # the default one last: it stays loaded
         setups = [s for s in (("cpu", False), (gpu, gpu != "cpu")) if s not in setups] + setups
+    if args.light_voice:
+        setups = [("light", False)]
     xtts = voice = audio = None
     for device, half in setups:
         xtts = voice = None
@@ -90,14 +93,13 @@ def main():
         empty_cache()
         label = f"{device} {'fp16' if half else 'fp32'}"
         try:
-            xtts = vc.load_xtts(half=half, device=device)
-            voice = vc.load_voice(xtts, ROCKY_VOICE)[:2]
+            xtts, voice = vc.load_tts(vc.LIGHT_VOICE if args.light_voice else ROCKY_VOICE, half=half, device=device)
             first, speed, audio = bench_voice(xtts, voice)
         except Exception as e:  # noqa: BLE001 -- one setup failing must not hide the others
             print(f"  {label}: FAILED ({type(e).__name__}: {e})")
             results[f"voice {label}"] = f"failed: {e}"
             continue
-        decoder = "mlx" if hasattr(xtts, "mlx") else next(xtts.hifigan_decoder.parameters()).device.type
+        decoder = "cpu" if args.light_voice else "mlx" if hasattr(xtts, "mlx") else next(xtts.hifigan_decoder.parameters()).device.type
         print(f"  {label} (decoder: {decoder}): first sound {first:.2f} s, {speed:.1f}x real time")
         results[f"voice {label}"] = {"first_s": round(first, 3), "speed_x": round(speed, 2), "decoder": decoder}
 

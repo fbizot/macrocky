@@ -94,10 +94,13 @@ def save(key, value, path=PATH):
 
 def voice(default):
     """Rocky's --speaker-wav when it is not on the command line: ROCKY_VOICE,
-    the name of a studio voice (voices.py --list) or a .wav clip to clone."""
+    the name of a studio voice (voices.py --list), Pierre (the light voice of
+    the Mac) or a .wav clip to clone."""
     chosen = get("ROCKY_VOICE")
     if not chosen:
         return default
+    if chosen.lower() == "pierre":
+        return "light:Pierre"
     if chosen.startswith("builtin:"):
         return chosen
     if chosen.lower().endswith(".wav"):

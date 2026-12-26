@@ -17,6 +17,7 @@ gestures, faces) is common to both computers, in [`brain/`](../brain/).
 | `Rocky*.command` | launchers |
 | `xtts_mlx.py` | the voice (XTTS-v2) on the GPU, through MLX |
 | `whisper_mlx.py` | speech recognition on the GPU, through MLX |
+| `piper_voice.py` | the light voice, on the processor (`--light-voice`) |
 | `xtts_mps.py` | the same voice through PyTorch, if MLX is missing |
 | `mac_check.py` | the Mac's part of the check at launch |
 | `models.py` | downloads the models, says which ones are there |
@@ -158,6 +159,13 @@ The first two speak French, unless `settings.conf` holds `ROCKY_LANGUAGE=en`
 starts. So is `ROCKY_VOICE`, for another voice:
 `ROCKY_VOICE=Nova Hogarth`, for example, is a woman's voice. `.venv/bin/python
 ../brain/voices.py --list` gives the 58 names.
+
+**A light voice, "Pierre".** `./Rocky.command light --light-voice`, or
+`ROCKY_VOICE=Pierre` to keep it. It is another voice, plainer than Rocky's
+usual one, made by [Piper](https://github.com/OHF-Voice/piper1-gpl) on the
+processor: XTTS-v2 is not loaded, and the GPU is left to the LLM. It downloads
+on the first start (75 MB), and speaks French; in English, another Piper voice
+takes over. Installed before this voice existed? Run `./install.sh` again.
 
 Check first with `./Rocky_dry_run.command --check`: `OK` is good, `!!` needs an
 eye, `KO` must be fixed.

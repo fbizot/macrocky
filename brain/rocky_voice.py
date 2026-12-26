@@ -612,6 +612,9 @@ def main():
     ap.add_argument("--speaker-wav", default=brain_settings.voice(ROCKY_VOICE),
                      help=f"voice: .wav clip to clone, or a studio voice 'builtin:<name>' (see voices.py). "
                           f"Default: ROCKY_VOICE in settings.conf, else {ROCKY_VOICE}; cloned voice: {CLONED_VOICE}")
+    ap.add_argument("--light-voice", action="store_const", dest="speaker_wav", const=vc.LIGHT_VOICE,
+                     help="Mac: Piper's \"Pierre\" instead of XTTS-v2, for less memory and a free GPU "
+                          "(always: ROCKY_VOICE=Pierre in settings.conf)")
     ap.add_argument("--mode", choices=["mix", "fr", "en"], default=None,
                      help="default: ROCKY_LANGUAGE in settings.conf, else mix. mix: you speak French, Rocky replies in English; fr: all French; "
                           "en: all English (for videos)")
@@ -922,17 +925,17 @@ def main():
     print(f"[init] loading the LLM ({args.model}, {args.llm}) in parallel...")
     threading.Thread(target=boot_llm, daemon=True).start()
 
-    print("[init] loading XTTS-v2 (GPU)...")
-    xtts = vc.load_xtts(half=not args.xtts_fp32, device=args.tts_device)
-    gpt, spk, _ = vc.load_voice(xtts, args.speaker_wav)
-    voice = (gpt, spk)
+    light_voice = args.speaker_wav == vc.LIGHT_VOICE
+    print("[init] loading the light voice..." if light_voice else "[init] loading XTTS-v2 (GPU)...")
+    xtts, voice = vc.load_tts(args.speaker_wav, half=not args.xtts_fp32, device=args.tts_device)
+    gpt, spk = voice
     settings = vc.tts_settings(xtts, args)
     base_speed = settings["speed"]   # [voice: normal] (see tune_voice)
     tick("XTTS")
 
     print("[init] loading whisper (GPU)...")
     whisper = vc.accel.load_whisper(args.whisper_model, args.whisper_compute)
-    tail_whisper = vc.accel.tail_whisper(whisper, args.whisper_model)
+    tail_whisper = whisper if light_voice else vc.accel.tail_whisper(whisper, args.whisper_model)
     vad = vc.StreamingVAD()
     tick("whisper")
 
@@ -2732,7 +2735,7 @@ def main():
             try:
                 stats, error = vc.run_reply(xtts, talk[0], player, args, talk[1], llm_tracked(sentences), "rocky",
                                             transform, whole=talk[2],
-                                            check=tail_check if careful or not alter_ego else None,
+                                            check=tail_check if not light_voice and (careful or not alter_ego) else None,
                                             # (real Rocky: without, it lagged on the real robot); checked_voice
                                             # off: the end of the reply only (see vc.FinalPiece)
                                             check_final_only=not careful and not feat.on("checked_voice"))

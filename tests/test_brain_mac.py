@@ -168,9 +168,30 @@ def test_voice_setting(monkeypatch, tmp_path):
     monkeypatch.setattr(bs.load, "__defaults__", (str(conf),))
     assert bs.voice("builtin:Adde Michal") == "builtin:Adde Michal"
     for line, voice in (("Nova Hogarth", "builtin:Nova Hogarth"), ("builtin:Nova Hogarth", "builtin:Nova Hogarth"),
-                        ("/a/b.wav", "/a/b.wav")):
+                        ("/a/b.wav", "/a/b.wav"), ("Pierre", "light:Pierre")):
         conf.write_text(f"ROCKY_VOICE={line}\n", encoding="utf-8")
         assert bs.voice("builtin:Adde Michal") == voice
+
+
+def test_light_voice(monkeypatch):
+    """brain-mac/piper_voice.py answers to voice_core's calls, at its rate; no download, no Piper."""
+    torch = pytest.importorskip("torch")
+    pytest.importorskip("scipy")
+    import piper_voice
+    asked = []
+
+    class Voice:
+        def synthesize(self, text, syn_config):
+            asked.append(syn_config)
+            yield types.SimpleNamespace(audio_float_array=np.full(22050, 1.2, np.float32), sample_rate=22050)
+    monkeypatch.setitem(sys.modules, "piper", types.SimpleNamespace(SynthesisConfig=lambda **k: k))
+    tts = piper_voice.PiperTTS()
+    tts.voices = {"fr": Voice(), "en": Voice()}
+    chunk, = tts.inference_stream("Bonjour.", "fr", None, None, stream_chunk_size=20, speed=0.9, temperature=0.5)
+    assert len(chunk) == 24000 and float(chunk.abs().max()) <= 1.0
+    assert asked[-1]["speaker_id"] == 1 and asked[-1]["length_scale"] == pytest.approx(1 / 1.12)
+    assert len(tts.inference("Hello.", "en", speed=0.9)["wav"]) == 24000 and asked[-1]["length_scale"] == pytest.approx(1.0)
+    assert torch.is_tensor(chunk)
 
 
 def test_voice_on_mlx_same_as_pytorch():

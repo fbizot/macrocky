@@ -15,6 +15,9 @@ mlx-whisper==0.4.3
 # (for its Silero voice detector; Whisper itself runs on MLX)
 faster-whisper==1.2.1
 
+# The light voice (--light-voice)
+piper-tts==1.9.2
+
 # Audio
 sounddevice==0.5.6
 soundfile==0.14.0

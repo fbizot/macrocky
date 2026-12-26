@@ -923,10 +923,11 @@ def stream_sentences(model, messages, max_sentences, max_chars, min_chars=60, ex
 # ---------------------------------------------------------------------- TTS
 
 BUILTIN_PREFIX = "builtin:"
+LIGHT_VOICE = "light:Pierre"   # Piper instead of XTTS (Mac: brain-mac/piper_voice.py)
 
 
 def voice_exists(speaker_wav):
-    return speaker_wav.startswith(BUILTIN_PREFIX) or os.path.exists(speaker_wav)
+    return speaker_wav == LIGHT_VOICE or speaker_wav.startswith(BUILTIN_PREFIX) or os.path.exists(speaker_wav)
 
 
 XTTS_NAME = "tts_models/multilingual/multi-dataset/xtts_v2"
@@ -934,6 +935,17 @@ XTTS_NAME = "tts_models/multilingual/multi-dataset/xtts_v2"
 
 def _zeros_half(ids, dim):
     return torch.zeros((ids.shape[0], ids.shape[1], dim), device=ids.device, dtype=torch.float16)
+
+
+def load_tts(speaker_wav, half=True, device="auto"):
+    """(model, voice) for this voice: XTTS-v2, or the light one."""
+    if speaker_wav == LIGHT_VOICE:
+        if not accel.IS_MAC:
+            raise SystemExit("[voice] the light voice is only for Macs")
+        import piper_voice
+        return piper_voice.PiperTTS(), (None, None)
+    model = load_xtts(half, device)
+    return model, load_voice(model, speaker_wav)[:2]
 
 
 def load_xtts(half=True, device="auto"):
