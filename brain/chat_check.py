@@ -101,12 +101,13 @@ def jpeg_b64(path, max_side=640):
     return base64.b64encode(cv2.imencode(".jpg", f, [cv2.IMWRITE_JPEG_QUALITY, 85])[1].tobytes()).decode()
 
 
-def run(scenario, images, lang, model, out, asked_only=False):
+def run(scenario, images, lang, model, out, asked_only=False, own_name="Rocky"):
     system = open(rv.SYSTEM_PROMPT_PATH, encoding="utf-8").read()
     if lang == "fr":
         system += "\n\n" + FRENCH_OVERRIDE
     system += "\n\n" + open(rv.BODY_PROMPT_PATH, encoding="utf-8").read()
     system += "\n\n" + RockyMemory().prompt_section()
+    system = understand.named_prompt(system, own_name)
     messages = [{"role": "system", "content": system}]
     # Faces: same as rocky_voice (read only, nothing is learned here)
     book = faces.FaceBook() if faces.available() else None
@@ -261,6 +262,7 @@ def main():
     ap.add_argument("--repeat", type=int, default=1, help="replay N times (the LLM varies from one run to the next)")
     ap.add_argument("--vision", choices=["asked", "always"], default="asked" if vc.accel.IS_MAC else "always",
                     help="asked: a line gets its image only if its words need it (like rocky_voice)")
+    ap.add_argument("--name", default=rv.ROBOT_NAME, help="the name he goes by (default: ROCKY_NAME, else Rocky)")
     ap.add_argument("--no-images", action="store_true", help="same lines, without the images (does the image mislead it?)")
     ap.add_argument("--fetch", action="store_true", help="download the scenarios' Wikimedia images")
     ap.add_argument("--llm", choices=["ollama", "llamacpp"], default="llamacpp", help="see llm.py (llamacpp: like Rocky)")
@@ -302,7 +304,7 @@ def run_all(args, scenario, images, name):
                     f.write(line + "\n")
                     f.flush()
                 out(f"=== {name} -- Rocky in {lang} -- {args.model} ({args.llm}) -- run {k + 1}/{args.repeat}")
-                run(scenario, images, lang, args.model, out, args.vision == "asked")
+                run(scenario, images, lang, args.model, out, args.vision == "asked", args.name)
             print(f"-> {path}")
 
 

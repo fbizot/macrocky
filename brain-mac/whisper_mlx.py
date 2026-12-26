@@ -61,7 +61,10 @@ class MlxWhisper:
         mx.set_cache_limit(accel.MLX_CACHE_MB * 2 ** 20)
         r = mlx_whisper.transcribe(audio, path_or_hf_repo=self.folder, language=language, verbose=None,
                                    condition_on_previous_text=condition, word_timestamps=words,
-                                   initial_prompt=hotwords)
+                                   initial_prompt=hotwords,
+                                   # By default, a doubtful sentence is read again up to 5 times
+                                   # (5 to 8 s with turbo): once is enough
+                                   temperature=(0.0, 0.4))
         segments = [types.SimpleNamespace(
             text=s["text"], start=s["start"], end=s["end"],
             words=[types.SimpleNamespace(word=w["word"], start=w["start"], end=w["end"]) for w in s.get("words", [])])

@@ -181,7 +181,10 @@ PREFILL_EVERY_S = 1.0
 PREFILL_MAX_AGE_S = 3.0
 # Whisper used to mis-transcribe his name as "Roquis", "Rokik", "Ron Kee"...
 # (8 out of 18 calls): giving it as a hotword fixes this (see vc.transcribe).
-HOTWORDS = "Rocky"
+HOTWORDS = ROBOT_NAME = brain_settings.robot_name()   # ROCKY_NAME in settings.conf, else Rocky
+wake.set_name(ROBOT_NAME)
+RENAME_NOTE = (" (Your friend just gave you a new name: from now on you are {name}, and only {name}. "
+               "React to your new name in one short sentence.)")
 # "over there", "thumbs"...: the image is needed to see your gesture (see GESTURES)
 LOOK_WORDS = ("regarde", "vois", "voir", "montre", "tiens", "look", "see", "this",
               "par là", "par la", "là-bas", "la-bas", "pouce", "bravo", "over there", "thumbs",
@@ -768,9 +771,11 @@ def main():
         system_prompt = f.read()
     if args.language == "fr":
         system_prompt += "\n\n" + FRENCH_OVERRIDE
+    if ROBOT_NAME != brain_settings.DEFAULT_NAME:
+        print(f"[name] {ROBOT_NAME}")
     # The end-of-session log only needs his personality: with the body and
     # the memories (3271 tokens in all) it went over llama.cpp's 4096.
-    persona_prompt = system_prompt
+    persona_prompt = understand.named_prompt(system_prompt, ROBOT_NAME)
     mem = None
     if not args.no_memory:
         mem = RockyMemory()
@@ -800,8 +805,12 @@ def main():
                          point_every=args.point_every, locate=lambda thing: locate(thing))
         print(f"[body] {'REAL -- ' + args.robot if args.robot else 'dry run (movements printed, nothing is sent)'}")
     base_prompt = system_prompt   # without the memories (see fresh_start)
-    if mem:
-        system_prompt += "\n\n" + mem.prompt_section()
+    own_name = {"now": ROBOT_NAME}   # changes when you rename him out loud, see rename
+
+    def full_prompt():
+        """Personality, body and memories, for the name he goes by."""
+        return understand.named_prompt(base_prompt + ("\n\n" + mem.prompt_section() if mem else ""), own_name["now"])
+    system_prompt = full_prompt()
     # On the real robot, Rocky is only awake in autonomous mode, handed over
     # and taken back with the gamepad (hold L1 + B, see robot/autonomy.py).
     gated = body is not None and not body.link.dry_run
@@ -1686,7 +1695,7 @@ def main():
 
     def wants_to_talk():
         if session.ended():
-            print(f"[session] ended ({args.session_timeout:.0f}s without speech) -- say \"Rocky\" to reopen it")
+            print(f"[session] ended ({args.session_timeout:.0f}s without speech) -- say \"{own_name['now']}\" to reopen it")
         if not awake():
             state["reason"] = "sleep"
             return True
@@ -2496,6 +2505,23 @@ def main():
     summary = {"text": "", "job": None}   # rolling summary (see SUMMARY_*)
     history_lock = threading.RLock()   # held during a reply: nobody else touches the messages
 
+    def rename(new):
+        """You give him another name: at once for listening, in settings.conf
+        for the next starts. The system prompt changes with the next summary
+        (now, everything would be read again); until then RENAME_NOTE and
+        your words in the history say it."""
+        nonlocal own_hotwords
+        print(f"[name] {own_name['now']} -> {new}")
+        moment("nom", new)
+        if own_hotwords == own_name["now"]:
+            own_hotwords = new
+        own_name["now"] = new
+        wake.set_name(new)
+        try:
+            brain_settings.save("ROCKY_NAME", None if new == brain_settings.DEFAULT_NAME else new)
+        except OSError as e:
+            print(f"[name] not saved ({e}): only for this session")
+
     def summarize_start():
         """End of reply, long history: summary of the oldest messages in the
         background (applied as soon as it is ready, see summarize_ready, or
@@ -2508,10 +2534,11 @@ def main():
 
     def summarize_run(job):
         import llm
-        convo = "\n".join(("Friend: " if m["role"] == "user" else "Rocky: ") + history_text(m.get("content", ""))
+        convo = "\n".join(("Friend: " if m["role"] == "user" else f"{own_name['now']}: ") + history_text(m.get("content", ""))
                           for m in job["msgs"])
         msgs = [{"role": "system", "content": SUMMARY_SYSTEM},
-                {"role": "user", "content": SUMMARY_PROMPT.format(previous=summary["text"] or "(none)", convo=convo)}]
+                {"role": "user", "content": understand.renamed(SUMMARY_PROMPT, own_name["now"]).format(
+                    previous=summary["text"] or "(none)", convo=convo)}]
         try:
             for _ in range(5):   # retry after an interruption (you talked)
                 # Not while he talks or thinks: the LLM has a single queue
@@ -2571,8 +2598,7 @@ def main():
         summary["text"] = job["text"]
         # Everything is read again anyway: with today's memories (your name...),
         # that the summary may have lost
-        start = base_prompt + "\n\n" + mem.prompt_section() if mem else system_prompt
-        messages[0]["content"] = start + SUMMARY_NOTE.format(summary=summary["text"])
+        messages[0]["content"] = full_prompt() + SUMMARY_NOTE.format(summary=summary["text"])
         print(f"[memory] {len(job['msgs'])} old messages summarized: {summary['text'][:120]}")
         moment("memoire", f"conversation resumee ({len(job['msgs'])} messages)")
 
@@ -2586,7 +2612,7 @@ def main():
         del messages[1:]
         if mem:
             mem.forget(keep=lambda fact: "Friend's name is" in fact)
-            system_prompt = base_prompt + "\n\n" + mem.prompt_section()
+        system_prompt = full_prompt()
         if objbook:
             objbook.forget()
         messages[0]["content"] = system_prompt
@@ -3161,7 +3187,7 @@ def main():
             print(f"[fault] line '{key}' not rendered: {e}")
     tick("fault lines")
     mode = ("always listening" if args.wake == "always"
-            else f"idle: say \"Rocky\" (session {args.session_timeout:.0f}s)")
+            else f"idle: say \"{own_name['now']}\" (session {args.session_timeout:.0f}s)")
     print(f"\n=== Rocky ready -- {args.model} -- camera {'ON' if camera else 'OFF'} -- {mode} -- Ctrl+C to stop ===")
     watch = None
     if not args.no_dance:
@@ -3318,6 +3344,7 @@ def main():
                 if wake.for_other_assistant(user_text):
                     print("[mic] said to another assistant (OK Google...) -- no reply")
                     continue
+                heard = user_text   # with his name in it
                 called, rest = wake.split_wake(user_text)
                 if standby and not called:
                     print("[veille] pas appele -- ignore (dis \"Rocky\")")
@@ -3342,6 +3369,11 @@ def main():
                             or any(w in user_text.lower() for w in LOOK_WORDS))
                 state["question"] = user_text != CALL_PROMPT and understand.is_question(user_text)
                 state["stored"] = []
+                new_name = understand.new_name(heard) if user_text != CALL_PROMPT else None
+                if new_name and new_name != own_name["now"]:
+                    rename(new_name)
+                    if own_hotwords:
+                        args.hotwords = understand.hotwords(own_hotwords, mem)
                 if mem and user_text != CALL_PROMPT:
                     # Your name, "remember that...": written by code, the LLM says it does it and forgets
                     state["stored"] = understand.store(mem, user_text)
@@ -3452,6 +3484,8 @@ def main():
                     user_text += TIME_NOTE.format(now=moves.now_words())
                 user_text += timers_note()
                 user_text += voice_note
+                if new_name and not user_text.startswith("("):
+                    user_text += RENAME_NOTE.format(name=new_name)
                 if retake:
                     print("[retake] your question asked again: he answers it again, with no repeat filter")
                     user_text += RETAKE_NOTE

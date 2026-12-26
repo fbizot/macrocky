@@ -48,8 +48,12 @@ Measured on a MacBook Pro M1 Pro, 32 GB, on battery with other programs open:
 | Voice, MLX, while the E4B writes | 1.6x to 1.7x (about 1.3x is needed), first sound in 0.25 s |
 | Voice, PyTorch (MPS), for comparison | 0.6x to 1.0x, first sound in 0.30 to 0.47 s |
 | Whisper small, 2 s of speech | 0.18 to 0.31 s |
+| Whisper turbo, 2.5 s of speech | 0.7 s; 6.6% of wrong words against 12.9% (synthetic voices, no noise) |
 | E4B | 30 tokens/s, first word in 0.07 s, 11.1 GB of memory left |
 | 12B | 7 to 8 tokens/s, first word in 0.40 to 0.46 s, 8 GB left |
+
+Speech recognition is Whisper `turbo` from 24 GB of memory, `small` below
+(`--whisper-model` to choose).
 
 On a Mac, Rocky looks at the camera only when your words ask for it ("regarde",
 "de quelle couleur...", see `brain/understand.py`) or when he speaks up on his

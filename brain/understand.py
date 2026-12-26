@@ -17,6 +17,7 @@ French and English.
 """
 import re
 
+import brain_settings
 import rocky_moves as moves
 
 _VIEW_RE = re.compile(
@@ -57,17 +58,22 @@ def is_question(text):
     return t.endswith("?") or bool(_QUESTION_RE.match(t))
 
 
-_NAME = r"([A-ZÀ-ÖØ-Þ][\wà-öø-ÿ'-]+)(?! *\?)\b"   # (Whisper writes names with a capital)
+_WORD = r"([A-ZÀ-ÖØ-Þ][\wà-öø-ÿ'-]+)\b"
+_NAME = _WORD + r"(?! *\?)"   # (Whisper writes names with a capital)
 _FRIEND_RE = re.compile(r"\b(?i:je m'appelle|moi,? c'est|c'est moi,?|mon prénom,? (?:c'est|est)|mon nom,? (?:c'est|est)|"
                         r"my name is|my name's|call me|appelle-moi) " + _NAME)
-_ROCKY_RE = re.compile(r"\b(?i:t'appeler|tu t'appelles(?: maintenant)?|ton (?:nouveau )?(?:nom|prénom),? (?:c'est|est|sera)|"
-                       r"your (?:new )?name is(?: now)?|call you) " + _NAME)
+_ROCKY_RE = re.compile(r"\b(?i:t'appeler|appelle-toi|tu t'appelles(?: maintenant)?|ton (?:nouveau )?(?:nom|prénom),? (?:c'est|est|sera)|"
+                       r"your (?:new )?name is(?: now)?|call you) " + _WORD)
 _KEEP_RE = re.compile(r"\b(?:retiens|retenir|souviens-toi|souviens toi|te souvenir|rappelle-toi|n'oublie pas|"
                       r"mémorise|garde en mémoire|remember|don't forget)(?: bien)?(?:,| :)? "
                       r"(?:que |qu'|that |de |to )?(.{4,})", re.IGNORECASE)
 _POLITE_RE = re.compile(r"\b(tu (peux|pourrais|veux bien)|(peux|pourrais|veux)-tu|(can|could|will) you)\b", re.IGNORECASE)
+_MAY_I_RE = re.compile(_POLITE_RE.pattern + r"|\b(je (peux|pourrais)|puis-je|(can|may|could) i)\b", re.IGNORECASE)
 _FIX_RE = re.compile(r"^(?:mais )?(non|pas|no|not)\b|\bpas\b.*\bmais\b|\b(corrige|en fait|actually)\b", re.IGNORECASE)
-_NOT_NAMES = ("rocky", "moi", "toi", "bien", "bon", "ok", "oui", "non", "pareil", "super", "bravo", "merci")
+_NOT_NAMES = {"rocky", "moi", "toi", "bien", "bon", "ok", "oui", "non", "pareil", "super", "bravo", "merci", "comment",
+              "comme", "tomorrow", "later", "back", "tonight"}
+_NEGATED_RE = re.compile(r"\b(ne |n')?(t'appelles|t'appeler|appelle-toi)\b.{0,3}\b(pas|plus|jamais)\b|\b(don't|not) call you\b",
+                         re.IGNORECASE)
 FRIEND_FACT = "Friend's name is "
 
 
@@ -91,6 +97,32 @@ def hotwords(first, mem, limit=6):
     return ", ".join(names)
 
 
+def new_name(text):
+    """The name you give him ("maintenant tu t'appelles Caillou"), or None."""
+    t = _clean(text)
+    m = _ROCKY_RE.search(t)
+    if not m or (is_question(t) and not _MAY_I_RE.search(t)) or _NEGATED_RE.search(t):
+        return None
+    name = brain_settings.valid_name(m.group(1))
+    return name if name and name.lower() not in _NOT_NAMES - {"rocky"} else None
+
+
+def renamed(text, name):
+    """Instructions written for "Rocky", for the name he goes by."""
+    if name == brain_settings.DEFAULT_NAME:
+        return text
+    return re.sub(r"\bRocky\b", name, text)
+
+
+NAME_NOTE = ("\n\nYOUR NAME: {name}. Your friend chose it for you. It is your only name: when asked, say you are {name}, "
+             "and never call yourself Rocky.")
+
+
+def named_prompt(prompt, name):
+    """The system prompt, for the name he goes by (unchanged for Rocky)."""
+    return prompt if name == brain_settings.DEFAULT_NAME else renamed(prompt, name) + NAME_NOTE.format(name=name)
+
+
 def store(mem, text):
     """Writes to memory what your words ask to keep. Returns the facts added.
     A question ("tu te souviens que... ?") writes nothing, a polite request
@@ -112,10 +144,6 @@ def store(mem, text):
         else:
             mem.remove(lambda fact: fact.startswith(FRIEND_FACT))   # misheard the first time
             add(FRIEND_FACT + name)
-    m = _ROCKY_RE.search(t)
-    if m and m.group(1).lower() != "rocky":
-        mem.remove(lambda fact: fact.startswith("Friend gave Rocky a new name"))
-        add(f"Friend gave Rocky a new name: {m.group(1)}")
     m = _KEEP_RE.search(t)
     if m and (not is_question(t) or _POLITE_RE.search(t)) and not friend_name(m.group(1)):
         add(f"Friend asked to remember: {m.group(1).strip(' .!?')}")
