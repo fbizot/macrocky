@@ -98,6 +98,7 @@ Double-click them, or run them in the Terminal. Options go after the name.
 | Launcher | What |
 |---|---|
 | `Rocky_dry_run.command` | Without the robot: webcam, microphone and speakers of the Mac; the movements are only printed |
+| `Rocky_simulator.command` | In the extended simulator, started first: its camera and its body, the Mac's microphone and speakers |
 | `Rocky.command` | On the robot |
 | `Rocky_EN.command` | On the robot, always in English |
 
