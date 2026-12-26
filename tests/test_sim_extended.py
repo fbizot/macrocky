@@ -1,6 +1,6 @@
 # Rocky hexapod -- by DeadPohl (https://www.instagram.com/_deadpohl_)
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
-"""Virtual Rocky (sim/run_virtual.py): the real robot code on the simulated body.
+"""Extended simulator (sim/run_extended.py): the real robot code on the simulated body.
 
 Most tests run on simulated time: the sleeps of the robot code advance the body.
 """
@@ -26,8 +26,8 @@ import config  # noqa: E402
 import robot_state  # noqa: E402
 import startup  # noqa: E402
 import tof  # noqa: E402
-from virtual_rocky.esp32 import SENTINEL_DEG, VirtualEsp32  # noqa: E402
-from virtual_rocky.robot import Simulator  # noqa: E402
+from extended.esp32 import SENTINEL_DEG, VirtualEsp32  # noqa: E402
+from extended.robot import Simulator  # noqa: E402
 
 DT = 1.0 / config.CONTROL_LOOP_HZ
 

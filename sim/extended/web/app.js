@@ -9,7 +9,7 @@ import { OrbitControls } from '/sim/web/vendor/OrbitControls.js';
 import { OBJLoader } from '/sim/web/vendor/OBJLoader.js';
 
 const TEXT = {
-  en: { title: 'Virtual Rocky', body: 'Body', brain: 'Brain', gait: 'Gait', height: 'Height', tilt: 'Tilt', slip: 'Foot slip', travel: 'Travelled',
+  en: { title: 'Rocky, extended simulator', body: 'Body', brain: 'Brain', gait: 'Gait', height: 'Height', tilt: 'Tilt', slip: 'Foot slip', travel: 'Travelled',
     tof: 'Distance sensor', pad: 'Gamepad', camera: 'Camera', cam_room: '3D room', cam_webcam: 'Webcam', person: 'In the room', p_none: 'nobody',
     p_figure: 'Figure', p_webcam: 'You (webcam)', follow: 'Follow', reset: 'Back to center', walk: 'walk', turn: 'turn',
     lost: 'The simulator is not answering. Is it still running in the terminal?', lying: 'lying', standing: 'standing', walking: 'walking', moving: 'moving',
@@ -19,7 +19,7 @@ const TEXT = {
     curious: 'Curious', stomp: 'Stomp', defensive: 'Defensive', p_height: 'Height', p_tilt: 'Tilt', p_yaw: 'Rotation', p_shift: 'Shift', skin: 'Eye',
     high: 'High steps', pose0: 'Reset pose', hold: 'hold', not_standing: 'Rocky has to stand up first.', no_brain: 'The brain is not connected: start it with --robot.',
     webcam_refused: 'Webcam not available: ', shutdown: 'Pi shutdown received. Ignored here: this computer stays on.', move_person: 'Double-click the floor to move the person.' },
-  fr: { title: 'Rocky virtuel', body: 'Corps', brain: 'Brain', gait: 'Allure', height: 'Hauteur', tilt: 'Inclinaison', slip: 'Glisse des pieds', travel: 'Parcouru',
+  fr: { title: 'Rocky, simulateur étendu', body: 'Corps', brain: 'Brain', gait: 'Allure', height: 'Hauteur', tilt: 'Inclinaison', slip: 'Glisse des pieds', travel: 'Parcouru',
     tof: 'Capteur de distance', pad: 'Manette', camera: 'Caméra', cam_room: 'Pièce 3D', cam_webcam: 'Webcam', person: 'Dans la pièce', p_none: 'personne',
     p_figure: 'Silhouette', p_webcam: 'Toi (webcam)', follow: 'Suivre', reset: 'Retour au centre', walk: 'marcher', turn: 'tourner',
     lost: 'Le simulateur ne répond plus. Tourne-t-il encore dans le terminal ?', lying: 'couché', standing: 'debout', walking: 'marche', moving: 'en mouvement',

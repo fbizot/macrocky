@@ -1,3 +1,3 @@
 # Rocky hexapod -- by DeadPohl (https://www.instagram.com/_deadpohl_)
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
-"""Virtual Rocky: the real robot code (robot/) on a simulated body. See sim/run_virtual.py."""
+"""Extended simulator: the real robot code (robot/) on a simulated body. See sim/run_extended.py."""

@@ -1,8 +1,11 @@
 <!-- Rocky hexapod -- by DeadPohl (https://www.instagram.com/_deadpohl_) -->
 <!-- SPDX-License-Identifier: CC-BY-NC-4.0 -->
-# 08. Virtual Rocky
+# 08. Extended simulator
 
 *Robot guide: part 2, the electronics and the robot. No robot needed.*
+
+> This is the **extended** version. The original simulators (web simulator, Emote
+> Studio, PyBullet) are unchanged: see [guide 07](07-simulators.md).
 
 Goal: develop and test the remote and the brain with no robot. A virtual Rocky
 runs on your computer and answers on the same ports, with the same protocol
@@ -13,15 +16,27 @@ It is the real robot program: gait, IK, modes, emotes, autonomy safeguards, web
 pages and gamepad mapping are imported from `robot/` unchanged. Only the
 hardware is simulated.
 
+## Which simulator?
+
+| You want to | Use | Start |
+|---|---|---|
+| Tune a pose, a gait, joint limits | Original, web simulator | `python sim/server.py` |
+| Create an emote | Original, Emote Studio | `python sim/server.py`, page `/emote` |
+| Know if a pose holds with real gravity and servos | Original, PyBullet | `python sim/physics/run_pybullet.py` |
+| Test the remote, the brain, the camera, autonomy | **Extended** | `python sim/run_extended.py` |
+
+They use different ports and can run at the same time. An emote saved in the
+Emote Studio lands in `robot/emotes/`, where the extended simulator reads it.
+
 ## Start it
 
 Python 3.11 or later, on macOS, Linux or Windows. From the repo root:
 
 ```bash
-python3 -m venv .venv-sim
-source .venv-sim/bin/activate          # Windows: .venv-sim\Scripts\activate
-pip install -r sim/requirements-virtual.txt
-python sim/run_virtual.py
+python3 -m venv .venv-extended
+source .venv-extended/bin/activate          # Windows: .venv-extended\Scripts\activate
+pip install -r sim/requirements-extended.txt
+python sim/run_extended.py
 ```
 
 The 3D page opens: <http://localhost:8000/sim>. Press **Enter**: he stands up.
@@ -95,4 +110,4 @@ The webcam only works on `localhost`: a browser rule.
   to accept incoming connections when macOS asks.
 - **The page is black or slow**: it needs WebGL 2 (hardware acceleration on).
 
-Tests: `python -m pytest tests/test_virtual_rocky.py`.
+Tests: `python -m pytest tests/test_sim_extended.py`.

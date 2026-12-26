@@ -1,13 +1,13 @@
 # Rocky hexapod -- by DeadPohl (https://www.instagram.com/_deadpohl_)
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """
-run_virtual.py -- Virtual Rocky: a robot on your computer, for the real remote
-and the real brain. Same ports and protocol as the robot (docs/protocol.md).
+run_extended.py -- the extended simulator: a virtual Rocky on your computer, for the
+real remote and the real brain (sim/server.py is the original simulator). Same ports and protocol as the robot (docs/protocol.md).
 
-    python sim/run_virtual.py            # then http://localhost:8000/sim
-    python sim/run_virtual.py --lan      # also reachable from your phone
+    python sim/run_extended.py            # then http://localhost:8000/sim
+    python sim/run_extended.py --lan      # also reachable from your phone
 
-See docs/guides/robot/08-virtual-rocky.md.
+See docs/guides/robot/08-extended-simulator.md.
 """
 import argparse
 import os
@@ -34,7 +34,7 @@ def lan_ip():
 
 
 def main():
-    ap = argparse.ArgumentParser(description="Virtual Rocky: test the remote and the brain without the robot.")
+    ap = argparse.ArgumentParser(description="Extended simulator: test the remote and the brain without the robot.")
     ap.add_argument("--lan", action="store_true", help="reachable from the network (phone); default: this computer only")
     ap.add_argument("--no-browser", action="store_true", help="do not open the 3D page")
     ap.add_argument("--tof", action="store_true", help="fit the optional distance sensor (blocks Rocky's forward walk)")
@@ -45,7 +45,7 @@ def main():
     args = ap.parse_args()
 
     import server as robot_server
-    from virtual_rocky.robot import Simulator
+    from extended.robot import Simulator
 
     host = "0.0.0.0" if args.lan else "127.0.0.1"
     for name, port in (("robot", args.port), ("camera", args.camera_port), ("voice", args.audio_port)):
@@ -55,7 +55,7 @@ def main():
                 s.bind((host, port))
             except OSError as e:
                 sys.exit(f"Port {port} ({name}) is not available ({e.strerror}). Is another program, or another "
-                         f"virtual Rocky, using it?  lsof -nP -i :{port}")
+                         f"extended simulator, using it?  lsof -nP -i :{port}")
 
     sim = Simulator(ROBOT_DIR, tof_fitted=args.tof, sound=not args.no_sound)
     sim.camera.serve(host, args.camera_port)
@@ -65,7 +65,7 @@ def main():
 
     url = f"http://localhost:{args.port}/sim"
     print("\n" + "=" * 60)
-    print(f"  Virtual Rocky, 3D view    {url}")
+    print(f"  Extended simulator, 3D    {url}")
     print(f"  Driving page (remote)     http://localhost:{args.port}/")
     print("  Brain                     ROBOT_HOST=localhost, then --robot")
     if args.lan:
