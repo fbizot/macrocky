@@ -75,6 +75,7 @@ def test_mlx_whisper_single_thread(monkeypatch):
         monkeypatch.setitem(sys.modules, name, mod)
     import whisper_mlx
     monkeypatch.setattr(whisper_mlx, "_folder", lambda repo: repo)   # no download
+    monkeypatch.setattr(whisper_mlx, "_fix_timestamps", lambda: None)   # (its own test below)
     w = whisper_mlx.MlxWhisper("small")
     results = []
     threads = [threading.Thread(target=lambda: results.append(w.transcribe(
@@ -171,6 +172,24 @@ def test_voice_setting(monkeypatch, tmp_path):
                         ("/a/b.wav", "/a/b.wav"), ("Pierre", "light:Pierre")):
         conf.write_text(f"ROCKY_VOICE={line}\n", encoding="utf-8")
         assert bs.voice("builtin:Adde Michal") == voice
+
+
+def test_whisper_between_two_sentences():
+    """After two time marks, text must stay possible even when marks look likely."""
+    mx = pytest.importorskip("mlx.core")
+    decoding = pytest.importorskip("mlx_whisper.decoding")
+    import whisper_mlx
+    whisper_mlx._fix_timestamps()
+    whisper_mlx._fix_timestamps()   # (once is enough)
+    # ids 0-9: words, 10: end, 11: no time marks, 12-20: time marks
+    rules = decoding.ApplyTimestampRules(types.SimpleNamespace(no_timestamps=11, timestamp_begin=12, eot=10), 1, None)
+    logits = mx.zeros((1, 21))
+    logits[:, 12:] = 5.0
+    logits[:, 3] = 1.0
+    after_two_marks = np.array(rules.apply(logits, mx.array([[0, 12, 4, 15, 15]])))[0]
+    assert after_two_marks.argmax() == 3 and np.isinf(after_two_marks[12:]).all()
+    after_a_word = np.array(rules.apply(logits, mx.array([[0, 12, 4]])))[0]
+    assert after_a_word.argmax() >= 12 and np.isinf(after_a_word[:12]).all()
 
 
 def test_light_voice(monkeypatch):
