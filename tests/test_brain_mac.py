@@ -341,6 +341,7 @@ def test_two_whispers_take_turns(monkeypatch):
         monkeypatch.setitem(sys.modules, name, mod)
     import whisper_mlx
     monkeypatch.setattr(whisper_mlx, "_folder", lambda repo: repo)
+    monkeypatch.setattr(whisper_mlx, "_fix_timestamps", lambda: None)   # (its own test above)
     turbo, small = whisper_mlx.MlxWhisper("turbo"), whisper_mlx.MlxWhisper("small")
     for w in (turbo, small, turbo, small, small, turbo):
         w.transcribe(np.zeros(16000, np.float32))
