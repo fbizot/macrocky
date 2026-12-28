@@ -50,6 +50,7 @@ def main():
     args = ap.parse_args()
 
     import server as robot_server
+    from extended import objects
     from extended.robot import Simulator
 
     host = "0.0.0.0" if args.lan else "127.0.0.1"
@@ -87,6 +88,8 @@ def main():
         print("  Anyone on this network can drive him and see his camera.")
         if args.mic is not None:
             print("  With --mic, anyone on this network can also listen through this computer's microphone.")
+    if not objects.pybullet:
+        print("  The toys will not move: to give them a mass, install sim/extended/requirements-physics.txt")
     print("  Ctrl+C to stop")
     print("=" * 60 + "\n")
     if not args.no_browser:

@@ -53,7 +53,7 @@ By hand, in an environment of your own, from the repo root:
 
 ```bash
 pip install -r sim/extended/requirements.txt
-pip install -r sim/extended/requirements-physics.txt      # optional: the test with his real weight
+pip install -r sim/extended/requirements-physics.txt      # optional: the test with his real weight, toys that move
 python sim/extended/run.py
 ```
 
@@ -227,10 +227,6 @@ The 3D page makes the images of the robot's camera (port 8080). **Keep it
 open**: without it, clients get a waiting image.
 
 - **Camera: 3D room**: the room, filmed from the camera window of the body.
-  Toys lie on the floor: a teddy bear, a toy rabbit, a wooden train, stacking
-  rings, letter blocks and a car. They are fixed: his body stops against them,
-  and a leg goes through them. Places in `sim/extended/world.py`, drawings in
-  `sim/extended/web/toys.js`.
 - **Camera: Webcam**: your webcam instead, to test faces and gestures.
 - **In the room**: a figure, or you (your webcam on a panel in the room: he can
   look for you and come to you). Double-click the floor to move the person.
@@ -240,6 +236,21 @@ with you on a panel, or you, through the webcam. The page remembers the camera
 you chose: with the webcam, it turns on again when you open the page.
 
 The webcam only works on `localhost`: a browser rule.
+
+### The objects of the room
+
+A teddy bear, a toy rabbit, a wooden train, stacking rings, three letter blocks, a
+car, a football, a duck, a big yellow ball and a red vase. Each has a mass, from
+150 g (a block) to 1.2 kg (the vase): he pushes them with his body or a leg,
+knocks them over, makes the balls and the wheels roll. An object against a wall
+stops him. The blue chest and the brown shelf are too heavy to move. "Back to
+center" puts everything back in its place.
+
+PyBullet computes it, the same optional package as the test with his real weight:
+without it, the objects do not move and stop him like furniture. Masses and
+friction are guesses, and he pushes without getting tired or losing his balance:
+good for testing how a brain plays, not for measuring a force. Places are in
+`sim/extended/world.py`, masses in `objects.py`, drawings in `web/toys.js`.
 
 The brain may share the GPU with this page, so the page draws only when something
 changes: 30 pictures per second at most, 10 for the camera. A webcam shown in the
@@ -258,7 +269,7 @@ room, or an open studio, draws all the time: close them to measure the brain.
   torque: a pose that holds here can be too heavy for the real servos. Use the
   [test with his real weight](#with-his-real-weight) in the studios for that.
 - "Foot slip" shows how much the feet on the ground slide. A few mm/s is normal.
-- Walls, furniture and the person stop the body, not the legs.
+- Walls, furniture and the person stop the body, not the legs. The toys feel both.
 - The lens has the brain's field of view (113 degrees) but no distortion.
 - "Shut down the Pi" is ignored: it would turn your computer off.
 - An emote saved from the pose builder goes to `robot/emotes/`, as on the robot.
@@ -274,4 +285,4 @@ room, or an open studio, draws all the time: close them to measure the brain.
   to accept incoming connections when macOS or Windows asks.
 - **The page is black or slow**: it needs WebGL 2 (hardware acceleration on).
 
-Tests: `python -m pytest tests/test_sim_extended.py tests/test_sim_studio.py tests/test_sim_configurations.py tests/test_sim_emotes.py tests/test_sim_physics.py tests/test_sim_pages.py`.
+Tests: `python -m pytest tests/test_sim_extended.py tests/test_sim_studio.py tests/test_sim_configurations.py tests/test_sim_emotes.py tests/test_sim_physics.py tests/test_sim_objects.py tests/test_sim_pages.py`.

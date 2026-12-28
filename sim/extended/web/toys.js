@@ -2,7 +2,8 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 //
 // The toys on the floor of the extended simulator. Their places and the room
-// they take are in ../world.py (OBSTACLES). Each one stands on z = 0 and looks
+// they take are in ../world.py (OBSTACLES), their mass and their shape for the
+// physics in ../objects.py: keep the drawings alike. Each one stands on z = 0 and looks
 // along +X. Frank colors and simple shapes: he sees them small, from 15 cm high.
 import * as THREE from 'three';
 import { mat, mesh } from '/sim/web/rocky.js';
@@ -65,27 +66,36 @@ function rabbit() {
   return k.g;
 }
 
-function train() {
+// The train: three pieces, coupled in ../objects.py
+const wheels = (k, xs, r) => xs.forEach(x => [-1, 1].forEach(s => {
+  k.rod(BLACK, 'y', r, 0.014, x, s * 0.052, r); k.rod(YELLOW, 'y', r * 0.4, 0.018, x, s * 0.053, r);
+}));
+function engine() {
   const k = kit();
-  const wheels = (xs, r) => xs.forEach(x => [-1, 1].forEach(s => {
-    k.rod(BLACK, 'y', r, 0.014, x, s * 0.052, r); k.rod(YELLOW, 'y', r * 0.4, 0.018, x, s * 0.053, r);
-  }));
-  // Engine: boiler, chimney, cab with its windows
-  k.box(WOOD, [0.2, 0.09, 0.022], 0.22, 0, 0.045);
-  k.rod(RED, 'x', 0.036, 0.12, 0.255, 0, 0.092); k.rod(YELLOW, 'x', 0.038, 0.012, 0.318, 0, 0.092);
-  k.rod(BLACK, 'z', 0.012, 0.05, 0.29, 0, 0.148, 0.02); k.egg(YELLOW, [0.014, 0.014, 0.014], 0.24, 0, 0.13);
-  k.box(RED, [0.07, 0.085, 0.1], 0.16, 0, 0.106); k.box(BLUE, [0.09, 0.1, 0.014], 0.16, 0, 0.163);
-  k.box(CREAM, [0.036, 0.088, 0.034], 0.16, 0, 0.128);
-  wheels([0.155, 0.22, 0.285], 0.026);
-  // Two wagons: one with logs, one with colored balls
-  for (const [x, color] of [[0.01, BLUE], [-0.2, GREEN]]) {
-    k.box(WOOD, [0.16, 0.09, 0.018], x, 0, 0.043);
-    for (const s of [-1, 1]) { k.box(color, [0.16, 0.01, 0.045], x, s * 0.042, 0.072); k.box(color, [0.01, 0.09, 0.045], x + s * 0.075, 0, 0.072); }
-    wheels([x - 0.05, x + 0.05], 0.022);
-    k.rod(BLACK, 'x', 0.005, 0.06, x + 0.1, 0, 0.043);
-  }
-  for (const [y, z] of [[-0.022, 0.075], [0.022, 0.075], [0, 0.108]]) k.rod(WOOD, 'x', 0.021, 0.13, 0.01, y, z);
-  [RED, YELLOW, BLUE].forEach((c, i) => k.egg(c, [0.025, 0.025, 0.025], -0.248 + i * 0.048, 0, 0.09));
+  k.box(WOOD, [0.2, 0.09, 0.022], 0, 0, 0.045);
+  k.rod(RED, 'x', 0.036, 0.12, 0.035, 0, 0.092); k.rod(YELLOW, 'x', 0.038, 0.012, 0.098, 0, 0.092);
+  k.rod(BLACK, 'z', 0.012, 0.05, 0.07, 0, 0.148, 0.02); k.egg(YELLOW, [0.014, 0.014, 0.014], 0.02, 0, 0.13);
+  k.box(RED, [0.07, 0.085, 0.1], -0.06, 0, 0.106); k.box(BLUE, [0.09, 0.1, 0.014], -0.06, 0, 0.163);
+  k.box(CREAM, [0.036, 0.088, 0.034], -0.06, 0, 0.128);
+  wheels(k, [-0.065, 0, 0.065], 0.026);
+  return k.g;
+}
+function wagon(color) {
+  const k = kit();
+  k.box(WOOD, [0.16, 0.09, 0.018], 0, 0, 0.043);
+  for (const s of [-1, 1]) { k.box(color, [0.16, 0.01, 0.045], 0, s * 0.042, 0.072); k.box(color, [0.01, 0.09, 0.045], s * 0.075, 0, 0.072); }
+  wheels(k, [-0.05, 0.05], 0.022);
+  k.rod(BLACK, 'x', 0.005, 0.06, 0.1, 0, 0.043);
+  return k;
+}
+function logs() {
+  const k = wagon(BLUE);
+  for (const [y, z] of [[-0.022, 0.075], [0.022, 0.075], [0, 0.108]]) k.rod(WOOD, 'x', 0.021, 0.13, 0, y, z);
+  return k.g;
+}
+function balls() {
+  const k = wagon(GREEN);
+  [RED, YELLOW, BLUE].forEach((c, i) => k.egg(c, [0.025, 0.025, 0.025], -0.048 + i * 0.048, 0, 0.09));
   return k.g;
 }
 
@@ -98,8 +108,8 @@ function rings() {
 }
 
 /** A wooden block with a letter on each side. */
-function block(k, letter, color, x, y, z, turn) {
-  const size = 0.11, c = document.createElement('canvas');
+function block(letter, color) {
+  const k = kit(), size = 0.11, c = document.createElement('canvas');
   c.width = c.height = 128;
   const d = c.getContext('2d');
   d.fillStyle = color; d.fillRect(0, 0, 128, 128);
@@ -107,12 +117,7 @@ function block(k, letter, color, x, y, z, turn) {
   d.fillStyle = color; d.font = 'bold 92px sans-serif'; d.textAlign = 'center'; d.textBaseline = 'middle'; d.fillText(letter, 64, 70);
   const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4;
   // three.js boxes have upright pictures when Y is up: here Z is
-  const m = mesh(new THREE.BoxGeometry(size, size, size).rotateX(Math.PI / 2), k.paint('#fff', { map }), x, y, z + size / 2, k.g);
-  m.rotation.z = turn;
-}
-function blocks() {
-  const k = kit();
-  block(k, 'A', RED, 0.02, 0.068, 0, 0.15); block(k, 'B', BLUE, 0.01, -0.068, 0, -0.2); block(k, 'C', GREEN, 0.01, 0.005, 0.11, 0.35);
+  mesh(new THREE.BoxGeometry(size, size, size).rotateX(Math.PI / 2), k.paint('#fff', { map }), 0, 0, size / 2, k.g);
   return k.g;
 }
 
@@ -128,5 +133,41 @@ function car() {
   return k.g;
 }
 
+/** White, with the twelve black patches of a football. */
+function football() {
+  const k = kit(), r = 0.08, t = (1 + 5 ** 0.5) / 2;
+  k.egg('#f4f2ee', [r, r, r], 0, 0, r);
+  for (const a of [-1, 1]) for (const b of [-t, t]) for (const v of [[0, a, b], [a, b, 0], [b, 0, a]]) {
+    const way = new THREE.Vector3(...v).normalize();
+    const m = mesh(new THREE.SphereGeometry(r * 1.03, 5, 3, 0, Math.PI * 2, 0, 0.36).rotateX(Math.PI / 2), k.paint(BLACK), 0, 0, r, k.g);
+    m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), way);
+  }
+  return k.g;
+}
+
+function duck() {
+  const k = kit(), beak = '#e8641f';
+  k.egg('#f7cf1d', [0.078, 0.062, 0.05], -0.01, 0, 0.05);
+  k.egg('#f7cf1d', [0.03, 0.03, 0.018], -0.08, 0, 0.082).rotation.y = 0.7;     // tail
+  k.egg('#f7cf1d', [0.045, 0.043, 0.045], 0.045, 0, 0.145);
+  k.egg(beak, [0.026, 0.024, 0.009], 0.092, 0, 0.137);
+  for (const s of [-1, 1]) {
+    k.egg('#e9b80f', [0.042, 0.012, 0.026], -0.018, s * 0.058, 0.062).rotation.y = 0.3;
+    k.egg(BLACK, [0.007, 0.007, 0.009], 0.082, s * 0.022, 0.158);
+  }
+  return k.g;
+}
+
+/** Furniture of the first room: a vase and a big ball, that move too. */
+function vase() { const k = kit(); k.rod('#c8503c', 'z', 0.084, 0.34, 0, 0, 0.17, 0.12); return k.g; }
+function ball() {
+  const k = kit(), r = 0.16;
+  k.egg('#d9a62e', [r, r, r], 0, 0, r);
+  k.ring(CREAM, r - 0.004, 0.006, 0, 0, r).rotation.x = 1.1;                   // shows that it rolls
+  return k.g;
+}
+
 /** name in world.py -> what draws it */
-export const TOYS = { teddy, rabbit, train, rings, blocks, car };
+export const TOYS = {
+  vase, ball, teddy, rabbit, engine, logs, balls, rings, car, football, duck,
+  block_a: () => block('A', RED), block_b: () => block('B', BLUE), block_c: () => block('C', GREEN) };

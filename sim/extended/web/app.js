@@ -89,6 +89,7 @@ sun.shadow.mapSize.set(1024, 1024);
 const mesh = (geometry, material, x = 0, y = 0, z = 0, parent = scene) => solid(geometry, material, x, y, z, parent);
 const upright = g => g.rotateX(Math.PI / 2);     // three.js cylinders stand along Y
 
+const toys = {};             // what Rocky can push, by name
 function buildRoom(info) {
   const half = info.room, tiles = document.createElement('canvas');
   tiles.width = tiles.height = 256;
@@ -114,11 +115,9 @@ function buildRoom(info) {
   mesh(new THREE.BoxGeometry(1.2, 0.03, 0.9), new THREE.MeshBasicMaterial({ color: '#dff1ff' }), 0.4, half - 0.01, 1.3);
   for (const o of info.obstacles) {
     if (TOYS[o.name]) {
-      const toy = TOYS[o.name]();
-      toy.position.set(o.x, o.y, 0); toy.rotation.z = o.yaw * Math.PI / 180; scene.add(toy);
-    } else if (o.name === 'ball') mesh(new THREE.SphereGeometry(o.r, 32, 24), mat(o.color), o.x, o.y, o.r);
-    else if (o.kind === 'cyl') mesh(upright(new THREE.CylinderGeometry(o.r, o.r * 0.7, o.h, 32)), mat(o.color), o.x, o.y, o.h / 2);
-    else mesh(new THREE.BoxGeometry(o.hx * 2, o.hy * 2, o.h), mat(o.color), o.x, o.y, o.h / 2);
+      const toy = toys[o.name] = TOYS[o.name]();
+      toy.position.set(o.x, o.y, o.z || 0); toy.rotation.z = (o.yaw || 0) * Math.PI / 180; scene.add(toy);
+    } else mesh(new THREE.BoxGeometry(o.hx * 2, o.hy * 2, o.h), mat(o.color), o.x, o.y, o.h / 2);
   }
 }
 
@@ -147,7 +146,8 @@ function changes() {
   };
 }
 const things = () => [...body.position, ...body.quaternion, ...joints.flatMap(([coxa, femur, tibia]) => [coxa.rotation.z, femur.rotation.y, tibia.rotation.y]),
-  ...person.position, person.rotation.z, +person.visible, +figure.visible, +board.visible];
+  ...person.position, person.rotation.z, +person.visible, +figure.visible, +board.visible,
+  ...Object.values(toys).flatMap(o => [...o.position, ...o.quaternion])];
 const playing = () => person.visible && board.visible;      // the webcam, on its panel
 
 function pose() {
@@ -158,6 +158,11 @@ function pose() {
   body.position.set(...S.pos.map((v, i) => mix(from.pos[i], v)));
   body.quaternion.slerpQuaternions(from.q, S.q, k);
   bend(joints, j => mix(from.joints[j], S.joints[j]));
+  for (const [name, [x, y, z, ...q]] of Object.entries(S.objects)) {
+    const [fx, fy, fz, ...fq] = from.objects[name];
+    toys[name].position.set(mix(fx, x), mix(fy, y), mix(fz, z));
+    toys[name].quaternion.slerpQuaternions(new THREE.Quaternion(...fq), new THREE.Quaternion(...q), k);
+  }
 }
 
 // ------------------------------------------------------------------ person and webcam

@@ -4,7 +4,7 @@
 world.py -- where the body is in the room, from the angles of its 18 servos.
 
 This is not a physics engine (see sim/physics/ for PyBullet): no inertia, no
-servo torque. At each step the body rests on the ground on the points that
+servo torque. Only the objects of the room have a mass (objects.py). At each step the body rests on the ground on the points that
 really carry it, and moves so that the feet on the ground stay where they are:
 
 - rest: lower convex hull of the 6 feet and of the underside of the body, under
@@ -22,6 +22,8 @@ import numpy as np
 
 import config
 from fk import fk_leg
+
+from . import objects
 
 M = 1e-3
 LABELS = [m[4] for m in config.LEG_MOUNTS]
@@ -44,16 +46,23 @@ _TRIPLES = {n: np.array(list(combinations(range(n), 3))) for n in range(3, 13)}
 ROOM_HALF_M = 2.5
 OBSTACLES = [
     {"kind": "box", "x": 1.75, "y": 1.45, "hx": 0.35, "hy": 0.25, "h": 0.42, "color": "#3d6fb4", "name": "chest"},
-    {"kind": "cyl", "x": 1.30, "y": -1.10, "r": 0.12, "h": 0.34, "color": "#c8503c", "name": "vase"},
+    {"kind": "cyl", "x": 1.30, "y": -1.10, "r": 0.12, "h": 0.34, "name": "vase"},
     {"kind": "box", "x": -1.70, "y": -1.40, "hx": 0.25, "hy": 0.45, "h": 0.60, "color": "#8a6b4a", "name": "shelf"},
-    {"kind": "cyl", "x": -1.20, "y": 1.30, "r": 0.16, "h": 0.32, "color": "#d9a62e", "name": "ball"},
-    # Toys, drawn by web/toys.js. yaw: where they look, in degrees
+    {"kind": "cyl", "x": -1.20, "y": 1.30, "r": 0.16, "h": 0.32, "name": "ball"},
+    # Toys, drawn by web/toys.js. yaw: where they look, in degrees; z: on another one.
+    # What has a mass in objects.py moves when he touches it
     {"kind": "cyl", "x": 1.05, "y": 0.70, "r": 0.13, "h": 0.33, "yaw": 214, "name": "teddy"},
     {"kind": "cyl", "x": -0.80, "y": -1.15, "r": 0.11, "h": 0.42, "yaw": 55, "name": "rabbit"},
-    {"kind": "box", "x": 0.10, "y": 1.45, "hx": 0.34, "hy": 0.07, "h": 0.19, "yaw": 0, "name": "train"},
+    {"kind": "cyl", "x": 0.32, "y": 1.45, "r": 0.11, "h": 0.19, "yaw": 0, "name": "engine"},
+    {"kind": "cyl", "x": 0.11, "y": 1.45, "r": 0.09, "h": 0.13, "yaw": 0, "name": "logs"},
+    {"kind": "cyl", "x": -0.10, "y": 1.45, "r": 0.09, "h": 0.12, "yaw": 0, "name": "balls"},
     {"kind": "cyl", "x": 0.30, "y": -1.40, "r": 0.11, "h": 0.28, "yaw": 0, "name": "rings"},
-    {"kind": "cyl", "x": -1.35, "y": 0.10, "r": 0.15, "h": 0.24, "yaw": 0, "name": "blocks"},
+    {"kind": "cyl", "x": -1.35, "y": 0.17, "r": 0.075, "h": 0.11, "yaw": 9, "name": "block_a"},
+    {"kind": "cyl", "x": -1.35, "y": 0.03, "r": 0.075, "h": 0.11, "yaw": -8, "name": "block_b"},
+    {"kind": "cyl", "x": -1.35, "y": 0.10, "r": 0.075, "h": 0.11, "yaw": 20, "z": 0.11, "name": "block_c"},
     {"kind": "cyl", "x": 1.95, "y": -0.50, "r": 0.15, "h": 0.17, "yaw": 125, "name": "car"},
+    {"kind": "cyl", "x": 0.95, "y": -0.40, "r": 0.08, "h": 0.16, "yaw": 0, "name": "football"},
+    {"kind": "cyl", "x": -0.60, "y": 0.85, "r": 0.09, "h": 0.19, "yaw": -55, "name": "duck"},
 ]
 
 
@@ -141,11 +150,14 @@ class World:
         self._level = None
         self._prev = {}          # contact -> its place in the room at the previous step
         self.joints = [0.0] * 18
+        self.objects = objects.Objects(OBSTACLES, ROOM_HALF_M) if objects.pybullet else None     # else nothing moves
         self.step(0.01)
 
     def reset(self):
         self.pos, self.yaw, self._prev = np.zeros(2), 0.0, {}
         self.travel_m = 0.0
+        if self.objects:
+            self.objects.reset()
 
     # ------------------------------------------------------------ one step
 
@@ -175,6 +187,14 @@ class World:
         touch[:6] &= holds
         self.contacts = [bool(t) for t in touch[:6]]
         self._travel(level[:, :2], touch, dt)
+        if self.objects:
+            self.objects.place_person(self.person)
+            back = self.objects.step(dt, (*self.pos, self.height()), self.rotation(), self.joints)
+            if back.any():                   # what he pushes cannot move away: his feet slide
+                back = self._push_out(self.pos + back) - self.pos
+                self.pos = self.pos + back
+                self._prev = {i: at + back for i, at in self._prev.items()}
+                self.bumped = True
         self._limp_legs(feet, holds)
 
     def _travel(self, level, touch, dt):
@@ -214,15 +234,19 @@ class World:
 
     # ------------------------------------------------------------ the room
 
-    def obstacles(self):
+    def fixed(self):
+        """What never moves: walls apart, all of them when nothing computes the objects."""
         person = [{"kind": "cyl", "x": self.person["x"], "y": self.person["y"], "r": 0.18, "h": 1.7}]
-        return OBSTACLES + (person if self.person["on"] else [])
+        return [o for o in OBSTACLES if not self.objects or o["name"] not in objects.THINGS] + (person if self.person["on"] else [])
+
+    def obstacles(self):
+        return self.fixed() + (self.objects.obstacles() if self.objects else [])
 
     def _push_out(self, pos):
-        """The body stops against walls and obstacles (its legs go through them)."""
+        """The body stops against walls and furniture (its legs go through them)."""
         lim = ROOM_HALF_M - BODY_RADIUS_M
         x, y = max(-lim, min(lim, pos[0])), max(-lim, min(lim, pos[1]))
-        for o in self.obstacles():
+        for o in self.fixed():
             if o["kind"] == "cyl":
                 cx, cy, r = o["x"], o["y"], o["r"]
             else:
@@ -290,4 +314,5 @@ class World:
                 "rot": [round(float(v), 5) for v in r.flatten()],
                 "joints": [round(v, 4) for v in self.joints], "contacts": self.contacts,
                 "slip": round(self.slip_mm_s, 1), "travel": round(self.travel_m, 2), "bumped": self.bumped,
-                "person": self.person}
+                "person": self.person,
+                "objects": {o["name"]: [round(v, 4) for v in at] for o, at in zip(self.objects.start, self.objects.places)} if self.objects else {}}
