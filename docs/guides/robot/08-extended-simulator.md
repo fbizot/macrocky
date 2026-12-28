@@ -64,6 +64,7 @@ Options go after the name, in a terminal (`Simulator.bat --lan`):
 | `--lan` | Reachable from your phone. Without it, only from this computer. There is no password: use it on a network you trust |
 | `--tof` | Fits the optional distance sensor, which stops Rocky's forward walk |
 | `--no-sound` | Does not play the voice sent to the robot |
+| `--mic` | Lets a brain on another device, such as a phone, listen through this computer's microphone (port 8092). Off by default. With `--lan`, anyone on the network could listen: use it on a network you trust |
 | `--no-browser` | Does not open the 3D page |
 
 The **Language** list switches the page between French and English, and saves the
@@ -262,7 +263,7 @@ room, or an open studio, draws all the time: close them to measure the brain.
 
 - **The launcher closes or stops during the installation**: start it again. If it
   still fails, delete the folder `sim/extended/.venv` and start it once more.
-- **Port not available**: another program uses 8000, 8080 or 8091. The message
+- **Port not available**: another program uses 8000, 8080, 8091 or 8092. The message
   gives the command that finds it. `--port`, `--camera-port` and `--audio-port`
   change them, but the remote and the brain expect the standard ones.
 - **The phone does not connect**: use `--lan`, the same wifi, and allow Python

@@ -166,3 +166,14 @@ autonomy mode and stops the robot.
 TCP port **8091**, raw signed 16-bit mono PCM at 24 kHz, sent continuously
 (silence as zeros) while Rocky runs. One connection at a time. See
 `robot/rocky_audio_sink.py` and `RobotPlayer` in `brain/voice_core.py`.
+
+## Robot to brain (microphone, optional)
+
+TCP port **8092**, raw signed 16-bit mono PCM at 16 kHz, for a brain that is
+not next to the person speaking (a phone app). One connection at a time; the
+microphone is open only while a brain is connected. The robot sends **only
+while there is something to hear**: about 0.3 s before the sound, until 1.2 s
+after it, and nothing in silence, so that the radio of a phone can rest. The
+brain sends nothing. Port closed = no microphone fitted. Today only the
+extended simulator has it (`--mic`, see `sim/extended/microphone.py`), not
+`robot/`.

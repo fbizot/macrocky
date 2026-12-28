@@ -41,16 +41,22 @@ def main():
     ap.add_argument("--no-browser", action="store_true", help="do not open the 3D page")
     ap.add_argument("--tof", action="store_true", help="fit the optional distance sensor (blocks Rocky's forward walk)")
     ap.add_argument("--no-sound", action="store_true", help="do not play the voice sent to the robot")
+    ap.add_argument("--mic", nargs="?", const="", metavar="WAV",
+                    help="let the brain listen through this computer's microphone (or play it this WAV file)")
     ap.add_argument("--port", type=int, default=8000)
     ap.add_argument("--camera-port", type=int, default=8080)
     ap.add_argument("--audio-port", type=int, default=8091)
+    ap.add_argument("--mic-port", type=int, default=8092)
     args = ap.parse_args()
 
     import server as robot_server
     from extended.robot import Simulator
 
     host = "0.0.0.0" if args.lan else "127.0.0.1"
-    for name, port in (("robot", args.port), ("camera", args.camera_port), ("voice", args.audio_port)):
+    ports = [("robot", args.port), ("camera", args.camera_port), ("voice", args.audio_port)]
+    if args.mic is not None:
+        ports.append(("microphone", args.mic_port))
+    for name, port in ports:
         with socket.socket() as s:
             # On Windows, SO_REUSEADDR would let two programs share a port
             s.setsockopt(socket.SOL_SOCKET, getattr(socket, "SO_EXCLUSIVEADDRUSE", socket.SO_REUSEADDR), 1)
@@ -62,6 +68,10 @@ def main():
                          f"extended simulator, using it?  {find}")
 
     sim = Simulator(ROBOT_DIR, tof_fitted=args.tof, sound=not args.no_sound)
+    if args.mic is not None:
+        from extended.microphone import Microphone
+        sim.microphone = Microphone(args.mic or None)
+        sim.microphone.serve(host, args.mic_port)
     sim.camera.serve(host, args.camera_port)
     sim.speaker.serve(host, args.audio_port)
     sim.start_eye()
@@ -75,6 +85,8 @@ def main():
     if args.lan:
         print(f"  From the phone            http://{lan_ip() or '<this computer>'}:{args.port}/")
         print("  Anyone on this network can drive him and see his camera.")
+        if args.mic is not None:
+            print("  With --mic, anyone on this network can also listen through this computer's microphone.")
     print("  Ctrl+C to stop")
     print("=" * 60 + "\n")
     if not args.no_browser:

@@ -282,6 +282,7 @@ class Simulator:
         self.pad = VirtualPad(self.robot)
         self.camera = Camera()
         self.speaker = Speaker(play=sound)
+        self.microphone = None                 # only with --mic
         self.eye = None
         self.server = VirtualServer(self.robot, self)
         self.pages = []                        # the first one films for the camera
@@ -386,6 +387,7 @@ class Simulator:
             "high_step": r.high_step_test, "configuration": self.configuration, "emote": self.emote,
             "halt": a.halt_seq, "tof": self.world.tof_mm() if self.tof_fitted else None, "tof_fitted": self.tof_fitted,
             "obstacle": a.tof.status()["obstacle"], "speaker": self.speaker.connected,
+            "listening": bool(self.microphone and self.microphone.connected),
             "voice": round(self.speaker.level, 2), "viewers": self.camera.clients, "frames": self.esp32.frames,
             "films": bool(self.pages) and self.pages[0] is page, "notices": self.notices, "late_ms": round(self.late_ms, 1)})
         return s
