@@ -244,3 +244,21 @@ def test_control_loop_is_not_shown_as_a_move(sim):
 def test_state_sent_to_the_page_is_json(sim):
     s = json.loads(json.dumps(sim.state(None)))
     assert len(s["joints"]) == 18 and len(s["rot"]) == 9 and s["standing"] is False
+
+
+def test_toys_are_drawn_and_leave_room_to_walk():
+    """Every toy of the room has its drawing, stands apart from the others and
+    from where Rocky starts."""
+    import re
+    from extended.world import BODY_RADIUS_M, OBSTACLES, ROOM_HALF_M
+    with open(os.path.join(ROOT, "sim", "extended", "web", "toys.js"), encoding="utf-8") as f:
+        drawn = re.search(r"export const TOYS = \{([^}]*)\}", f.read())[1]
+    assert {n.strip() for n in drawn.split(",")} == {o["name"] for o in OBSTACLES if "yaw" in o}
+
+    def size(o):
+        return o["r"] if o["kind"] == "cyl" else hypot(o["hx"], o["hy"])
+    for i, a in enumerate(OBSTACLES):
+        assert hypot(a["x"], a["y"]) > size(a) + 3 * BODY_RADIUS_M
+        assert max(abs(a["x"]), abs(a["y"])) + min(size(a), 0.4) < ROOM_HALF_M
+        for b in OBSTACLES[:i]:
+            assert hypot(a["x"] - b["x"], a["y"] - b["y"]) > size(a) + size(b), (a["name"], b["name"])

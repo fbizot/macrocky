@@ -8,6 +8,7 @@ import * as THREE from 'three';
 import { OrbitControls } from '/sim/web/vendor/OrbitControls.js';
 import { $, lang, startLanguage, t, toast } from '/sim/web/language.js';
 import { bend, buildRobot, light, mat, mesh as solid } from '/sim/web/rocky.js';
+import { TOYS } from '/sim/web/toys.js';
 
 const TEXT = {
   en: { title: 'Rocky, extended simulator', language: 'Language', name: 'Name', config: 'Configuration', config_help: 'His pose and his gaits, made in the studio', config_default: 'Default', config_busy: 'Not now: Rocky must stand still.', config_failed: 'Configuration not changed: ', name_help: 'Two or three distinct syllables are recognized best.', renamed: 'He will answer to “Rocky” the next time the Brain starts.', bad_name: 'One word of 2 to 20 letters, please. A hyphen or an apostrophe is fine inside.', name_unsaved: 'Name not saved: ', speaks: 'Rocky will speak English the next time the Brain starts.', unsaved: 'Language not saved for Rocky: ', body: 'Body', brain: 'Brain', gait: 'Gait', height: 'Height', tilt: 'Tilt', slip: 'Foot slip', travel: 'Travelled',
@@ -112,7 +113,10 @@ function buildRoom(info) {
   mesh(new THREE.SphereGeometry(0.03), mat('#d8c070'), half - 0.05, -1.62, 1.0);
   mesh(new THREE.BoxGeometry(1.2, 0.03, 0.9), new THREE.MeshBasicMaterial({ color: '#dff1ff' }), 0.4, half - 0.01, 1.3);
   for (const o of info.obstacles) {
-    if (o.name === 'ball') mesh(new THREE.SphereGeometry(o.r, 32, 24), mat(o.color), o.x, o.y, o.r);
+    if (TOYS[o.name]) {
+      const toy = TOYS[o.name]();
+      toy.position.set(o.x, o.y, 0); toy.rotation.z = o.yaw * Math.PI / 180; scene.add(toy);
+    } else if (o.name === 'ball') mesh(new THREE.SphereGeometry(o.r, 32, 24), mat(o.color), o.x, o.y, o.r);
     else if (o.kind === 'cyl') mesh(upright(new THREE.CylinderGeometry(o.r, o.r * 0.7, o.h, 32)), mat(o.color), o.x, o.y, o.h / 2);
     else mesh(new THREE.BoxGeometry(o.hx * 2, o.hy * 2, o.h), mat(o.color), o.x, o.y, o.h / 2);
   }

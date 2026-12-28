@@ -47,6 +47,13 @@ OBSTACLES = [
     {"kind": "cyl", "x": 1.30, "y": -1.10, "r": 0.12, "h": 0.34, "color": "#c8503c", "name": "vase"},
     {"kind": "box", "x": -1.70, "y": -1.40, "hx": 0.25, "hy": 0.45, "h": 0.60, "color": "#8a6b4a", "name": "shelf"},
     {"kind": "cyl", "x": -1.20, "y": 1.30, "r": 0.16, "h": 0.32, "color": "#d9a62e", "name": "ball"},
+    # Toys, drawn by web/toys.js. yaw: where they look, in degrees
+    {"kind": "cyl", "x": 1.05, "y": 0.70, "r": 0.13, "h": 0.33, "yaw": 214, "name": "teddy"},
+    {"kind": "cyl", "x": -0.80, "y": -1.15, "r": 0.11, "h": 0.42, "yaw": 55, "name": "rabbit"},
+    {"kind": "box", "x": 0.10, "y": 1.45, "hx": 0.34, "hy": 0.07, "h": 0.19, "yaw": 0, "name": "train"},
+    {"kind": "cyl", "x": 0.30, "y": -1.40, "r": 0.11, "h": 0.28, "yaw": 0, "name": "rings"},
+    {"kind": "cyl", "x": -1.35, "y": 0.10, "r": 0.15, "h": 0.24, "yaw": 0, "name": "blocks"},
+    {"kind": "cyl", "x": 1.95, "y": -0.50, "r": 0.15, "h": 0.17, "yaw": 125, "name": "car"},
 ]
 
 

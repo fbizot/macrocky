@@ -227,6 +227,10 @@ The 3D page makes the images of the robot's camera (port 8080). **Keep it
 open**: without it, clients get a waiting image.
 
 - **Camera: 3D room**: the room, filmed from the camera window of the body.
+  Toys lie on the floor: a teddy bear, a toy rabbit, a wooden train, stacking
+  rings, letter blocks and a car. They are fixed: his body stops against them,
+  and a leg goes through them. Places in `sim/extended/world.py`, drawings in
+  `sim/extended/web/toys.js`.
 - **Camera: Webcam**: your webcam instead, to test faces and gestures.
 - **In the room**: a figure, or you (your webcam on a panel in the room: he can
   look for you and come to you). Double-click the floor to move the person.
