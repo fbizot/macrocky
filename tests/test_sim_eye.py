@@ -1,6 +1,7 @@
 # Rocky hexapod -- by DeadPohl (https://www.instagram.com/_deadpohl_)
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """The simulated round screen, and what a phone needs to show the same eye (/sim/eye)."""
+import importlib
 import json
 import os
 import sys
@@ -30,6 +31,7 @@ def wait(eye, wanted, seconds=8.0):
 
 def test_the_drawing_follows_the_eye():
     """The screen process reads its state files in robot/: what was there is put back."""
+    importlib.reload(rocky_face)     # another test may have left its own FACE_PATH there
     paths = [p for p in (robot_state.STATE_PATH, skin_state.STATE_PATH, rocky_face.FACE_PATH)]
     before = {p: open(p, "rb").read() if os.path.exists(p) else None for p in paths}
     eye = None
@@ -46,8 +48,7 @@ def test_the_drawing_follows_the_eye():
 
         def seen(test):
             def check(p):
-                # Kept alive as the brain does, not at each look: on Windows, a file
-                # written all the time can hardly be read
+                # Kept alive as the brain does, not at each look
                 if time.monotonic() - shown[0] > 0.5:
                     shown[0] = time.monotonic()
                     rocky_face.write_face("standby", look="ahead", expr=expr)
