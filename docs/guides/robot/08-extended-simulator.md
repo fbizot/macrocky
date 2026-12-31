@@ -256,6 +256,15 @@ The brain may share the GPU with this page, so the page draws only when somethin
 changes: 30 pictures per second at most, 10 for the camera. A webcam shown in the
 room, or an open studio, draws all the time: close them to measure the brain.
 
+## The same eye on a phone
+
+A phone app can show Rocky's eye exactly as it is on the simulated round screen:
+the WebSocket `/sim/eye` sends each new drawing, and nothing while the eye does
+not move. The "rocky" eyes come as JSON (position, size and shape of each eye, see
+`watch()` in `sim/extended/eye_process.py`), so the phone draws them sharp at its
+own size; the other skins come as JPEG images. The real robot does not have this
+address: it exists only in the simulator.
+
 ## What is simulated, and what is not
 
 | Real | Simulated |
@@ -285,4 +294,4 @@ room, or an open studio, draws all the time: close them to measure the brain.
   to accept incoming connections when macOS or Windows asks.
 - **The page is black or slow**: it needs WebGL 2 (hardware acceleration on).
 
-Tests: `python -m pytest tests/test_sim_extended.py tests/test_sim_studio.py tests/test_sim_configurations.py tests/test_sim_emotes.py tests/test_sim_physics.py tests/test_sim_objects.py tests/test_sim_pages.py`.
+Tests: `python -m pytest tests/test_sim_extended.py tests/test_sim_studio.py tests/test_sim_configurations.py tests/test_sim_emotes.py tests/test_sim_physics.py tests/test_sim_objects.py tests/test_sim_pages.py tests/test_sim_eye.py`.

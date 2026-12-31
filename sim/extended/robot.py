@@ -257,6 +257,24 @@ class VirtualServer(robot_server.HexapodServer):
                     ws.send(json.dumps(sim.state(ws)))
                     time.sleep(1.0 / STATE_HZ)
 
+        @self.sock.route("/sim/eye")
+        def sim_eye(ws):
+            """The eye alone, for a phone that shows the same one: each new drawing as
+            JSON (see eye_process.watch), or a JPEG for the skins that have none.
+            Nothing moves: only "{}" every second, to say that the eye is still there."""
+            seq, sent = -1, 0.0
+            with contextlib.suppress(OSError):
+                while True:
+                    now = time.monotonic()
+                    new, picture = sim.eye.latest if sim.eye else (0, None)
+                    if picture and new != seq:
+                        seq, sent = new, now
+                        ws.send(picture)
+                    elif now - sent > 1.0:
+                        sent = now
+                        ws.send("{}")
+                    time.sleep(1.0 / STATE_HZ)
+
         @self.sock.route("/sim/ws")
         def sim_ws(ws):
             sim.page(ws)
